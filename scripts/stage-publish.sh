@@ -24,4 +24,4 @@ fi
 # `npm stage publish` does not replace the `workspace:*` specifier, so pnpm is used here.
 pnpm stage publish --recursive --no-git-checks "${filters[@]}"
 
-vp exec changeset tag
+vp exec changeset git-tag
