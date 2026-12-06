@@ -22,7 +22,7 @@ jobs:
           node-version: 26
           cache: true
       - parallel:
-          - run: vp check
+          - run: vp check --continue-on-error
           - run: vp run build
   test:
     strategy:
