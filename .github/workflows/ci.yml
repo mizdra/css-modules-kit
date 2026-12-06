@@ -16,8 +16,8 @@ jobs:
   verify:
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: voidzero-dev/setup-vp@v1.9.0
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: 26
           cache: true
@@ -52,12 +52,12 @@ jobs:
             stylelint-version: '16'
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: voidzero-dev/setup-vp@v1.9.0
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: ${{ matrix.node }}
           cache: true
-      - uses: actions/cache@v5.0.4
+      - uses: actions/cache@v6.1.0
         with:
           path: |
             node_modules/.vite/vitest
@@ -77,12 +77,12 @@ jobs:
         os: [ubuntu-24.04-arm, macos-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: voidzero-dev/setup-vp@v1.9.0
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: ${{ matrix.node }}
           cache: true
-      - uses: actions/cache@v5.0.4
+      - uses: actions/cache@v6.1.0
         with:
           path: |
             packages/*/dist
@@ -90,7 +90,7 @@ jobs:
             tsconfig.tsbuildinfo
           key: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-${{ github.sha }}
           restore-keys: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}
-      - uses: actions/cache@v5.0.4
+      - uses: actions/cache@v6.1.0
         with:
           path: .vscode-test
           key: vscode-test-${{ runner.arch }}-${{ runner.os }}-vscode-${{ env.VSCODE_VERSION }}
