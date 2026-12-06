@@ -37,7 +37,7 @@
   "dependencies": {
     "@css-modules-kit/core": "workspace:*",
     "@css-modules-kit/core-strada": "workspace:*",
-    "chokidar": "^5.0.0"
+    "chokidar": "^6.0.0"
   },
   "peerDependencies": {
     "typescript": "^5.7.3 || ^6.0.0"

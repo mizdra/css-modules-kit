@@ -192,8 +192,7 @@ describe('runCMKInWatchMode', () => {
     await expect(access(iff.join('generated/src/a.module.css.d.ts'))).resolves.not.toThrow();
     await expect(access(iff.join('generated/src/old.module.css.d.ts'))).rejects.toThrow();
   });
-  // This is a flaky test that sometimes fails to detect file changes. Retrying may help.
-  test('reports system error occurs during watching', { retry: 5 }, async () => {
+  test('reports system error occurs during watching', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
       'src/a.module.css': '.a_1 { color: red; }',
@@ -225,9 +224,6 @@ describe('runCMKInWatchMode', () => {
       expect(loggerSpy.logError).toHaveBeenCalledTimes(2);
     });
 
-    // Workaround for https://github.com/paulmillr/chokidar/issues/1399
-    await sleep(100);
-
     // Error when emitting files
     vi.spyOn(watcher.project, 'emitDtsFiles').mockImplementationOnce(() => {
       throw new Error('test error');
@@ -238,8 +234,7 @@ describe('runCMKInWatchMode', () => {
       expect(loggerSpy.logError).toHaveBeenCalledTimes(3);
     });
   });
-  // This is a flaky test that sometimes fails to detect file changes. Retrying may help.
-  test('reports diagnostics and emits files on changes', { retry: 5 }, async () => {
+  test('reports diagnostics and emits files on changes', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
       'src/a.module.css': '.a_1 { color: red; }',
