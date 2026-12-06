@@ -7,6 +7,8 @@ allowBuilds:
   '@vscode/vsce-sign': false
   esbuild: false
   keytar: false
+minimumReleaseAgeExclude:
+  - '@mizdra/oxlint-config@0.6.0'
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
