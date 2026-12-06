@@ -41,7 +41,7 @@ export async function activate(context: vscode.ExtensionContext) {
   const tsExtension = vscode.extensions.getExtension('vscode.typescript-language-features');
   if (!tsExtension) {
     console.log(
-      '[css-modules-kit-vscode] `vscode.typescript-language-features` is disabled, so CSS Modules Kit does nothing',
+      '[css-modules-kit-vscode] `vscode.typescript-language-features` is disabled, so css-modules-kit-vscode does nothing',
     );
     return;
   }
@@ -52,13 +52,14 @@ export async function activate(context: vscode.ExtensionContext) {
   }
   await tsExtension.activate();
 
-  // When TypeScript 7 is enabled, `vscode.typescript-language-features` does not start tsserver and does not register
-  // `typescript.tsserverRequest`. Since the extension exposes no API to tell which mode it runs in, check the command.
-  // The result is not updated until the window is reloaded, even if the user switches the TypeScript version.
+  // If TypeScript 7 is enabled, do nothing. Whether TypeScript 7 is enabled is determined by whether the
+  // `typescript.tsserverRequest` command is registered.
+  // NOTE: If the user switches the TypeScript version while VS Code is running, the result is not updated until the
+  // window is reloaded.
   const commands = await vscode.commands.getCommands(true);
   if (!commands.includes('typescript.tsserverRequest')) {
     console.log(
-      '[css-modules-kit-vscode] tsserver is not available (e.g. TypeScript 7 is enabled), so CSS Modules Kit does nothing',
+      '[css-modules-kit-vscode] tsserver is not available (e.g. TypeScript 7 is enabled), so css-modules-kit-vscode does nothing',
     );
     return;
   }
