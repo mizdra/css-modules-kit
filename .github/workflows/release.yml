@@ -18,8 +18,8 @@ jobs:
     name: Release
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: voidzero-dev/setup-vp@v1.9.0
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: 26
       - run: vp run build

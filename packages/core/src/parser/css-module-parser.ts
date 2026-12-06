@@ -209,6 +209,8 @@ export function parseCSSModule(
   text: string,
   { fileName, includeSyntaxError, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
 ): CSSModule {
+  // `as Root` below works around the types of postcss-safe-parser, which declare the return type as
+  // `Document | Root` although it always returns `Root`.
   let ast: Root;
   const diagnosticFile = { fileName, text };
   const allDiagnostics: DiagnosticWithLocation[] = [];
@@ -220,7 +222,7 @@ export function parseCSSModule(
       // If syntax error, try to parse with safe parser. While this incurs a cost
       // due to parsing the file twice, it rarely becomes an issue since files
       // with syntax errors are usually few in number.
-      ast = safeParser(text, { from: fileName });
+      ast = safeParser(text, { from: fileName }) as Root;
       const { line, column, endColumn } = e.input!;
       allDiagnostics.push({
         file: diagnosticFile,
@@ -231,7 +233,7 @@ export function parseCSSModule(
       });
     }
   } else {
-    ast = safeParser(text, { from: fileName });
+    ast = safeParser(text, { from: fileName }) as Root;
   }
 
   const { localTokens, tokenImporters, tokenReferences, diagnostics } = collectTokens(

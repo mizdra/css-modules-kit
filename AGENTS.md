@@ -34,8 +34,8 @@ Package dependencies:
 ```bash
 vp run build # Build all packages
 
-vp check     # Run format, lint, and type checks
-vp check --fix # Auto-fix format and lint issues
+vp check --continue-on-error # Run format, lint, and type checks, reporting all failures at once
+vp check --fix --continue-on-error # Auto-fix format and lint issues, then report all remaining failures
 
 vp test # Run all tests except VS Code extension tests
 vp test --project unit # Run only unit tests

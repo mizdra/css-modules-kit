@@ -4,29 +4,29 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/check-generated-in-examples.yml':
-        - 'actions/cache@v5.0.4'
-        - 'actions/checkout@v6.0.2'
-        - 'voidzero-dev/setup-vp@v1.9.0'
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'voidzero-dev/setup-vp@v1.22.0'
     '.github/workflows/ci.yml':
-        - 'actions/cache@v5.0.4'
-        - 'actions/checkout@v6.0.2'
-        - 'voidzero-dev/setup-vp@v1.9.0'
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'voidzero-dev/setup-vp@v1.22.0'
     '.github/workflows/codeql.yml':
-        - 'actions/checkout@v6.0.2'
-        - 'github/codeql-action@v4.39.0'
+        - 'actions/checkout@v7.0.1'
+        - 'github/codeql-action@v4.39.5'
     '.github/workflows/release.yml':
-        - 'actions/checkout@v6.0.2'
+        - 'actions/checkout@v7.0.1'
         - 'dotansimha/changesets-action@v1.5.2'
-        - 'voidzero-dev/setup-vp@v1.9.0'
+        - 'voidzero-dev/setup-vp@v1.22.0'
 dependencies:
-    'actions/cache@v5.0.4':
-        ref: 'v5.0.4'
-        commit: 'sha1-668228422ae6a00e4ad889ee87cd7109ec5666a7'
+    'actions/cache@v6.1.0':
+        ref: 'v6.1.0'
+        commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
-    'actions/checkout@v6.0.2':
-        ref: 'v6.0.2'
-        commit: 'sha1-de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+    'actions/checkout@v7.0.1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
     'dotansimha/changesets-action@v1.5.2':
@@ -34,13 +34,13 @@ dependencies:
         commit: 'sha1-069996e9be15531bd598272996fa23853d61590e'
         owner_id: 3680083
         repo_id: 507935396
-    'github/codeql-action@v4.39.0':
-        ref: 'v4.39.0'
-        commit: 'sha1-6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee'
+    'github/codeql-action@v4.39.5':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
-    'voidzero-dev/setup-vp@v1.9.0':
-        ref: 'v1.9.0'
-        commit: 'sha1-56918a6d0c629c55ae8b88826a7d47fda85769ee'
+    'voidzero-dev/setup-vp@v1.22.0':
+        ref: 'v1.22.0'
+        commit: 'sha1-cab1ab9eaff52d4857875f4f2c016e36af8f2c76'
         owner_id: 149750581
         repo_id: 1133264797
