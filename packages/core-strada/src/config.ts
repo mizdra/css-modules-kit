@@ -80,7 +80,6 @@ interface UnnormalizedRawConfig {
   namedExports?: boolean;
   prioritizeNamedImports?: boolean;
   animation?: boolean;
-  keyframes?: boolean;
   dashedIdents?: boolean;
   container?: boolean;
 }
@@ -171,20 +170,6 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
         result.diagnostics.push({
           category: 'error',
           text: `\`animation\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-        });
-      }
-    }
-    if ('keyframes' in raw.cmkOptions) {
-      result.diagnostics.push({
-        category: 'warning',
-        text: `\`keyframes\` in ${tsConfigSourceFile.fileName} is deprecated. Use the \`animation\` option instead.`,
-      });
-      if (typeof raw.cmkOptions.keyframes === 'boolean') {
-        result.config.keyframes = raw.cmkOptions.keyframes;
-      } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`keyframes\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
         });
       }
     }
@@ -308,13 +293,6 @@ export function readConfigFile(project: string): CMKConfig {
     }
   }
 
-  if (parsedTsConfig.config.animation !== undefined && parsedTsConfig.config.keyframes !== undefined) {
-    parsedTsConfig.diagnostics.push({
-      category: 'error',
-      text: `\`keyframes\` and \`animation\` in ${configFileName} cannot be used together. Remove \`keyframes\`.`,
-    });
-  }
-
   return {
     // If `include` is not specified, fallback to the default include spec。
     // ref: https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3102
@@ -326,7 +304,7 @@ export function readConfigFile(project: string): CMKConfig {
     arbitraryExtensions: parsedTsConfig.config.arbitraryExtensions ?? false,
     namedExports: parsedTsConfig.config.namedExports ?? false,
     prioritizeNamedImports: parsedTsConfig.config.prioritizeNamedImports ?? false,
-    animation: parsedTsConfig.config.animation ?? parsedTsConfig.config.keyframes ?? true,
+    animation: parsedTsConfig.config.animation ?? true,
     dashedIdents: parsedTsConfig.config.dashedIdents ?? false,
     container: parsedTsConfig.config.container ?? false,
     enabled: parsedTsConfig.config.enabled ?? false,

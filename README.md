@@ -228,10 +228,6 @@ Determines whether to generate the [token](docs/glossary.md#token) of keyframes 
 }
 ```
 
-### `cmkOptions.keyframes`
-
-Deprecated: Use [`cmkOptions.animation`](#cmkoptionsanimation) instead.
-
 ### `cmkOptions.dashedIdents`
 
 Type: `boolean`, Default: `false`
