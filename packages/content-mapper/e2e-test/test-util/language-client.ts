@@ -22,6 +22,8 @@ export type RenameLocation = FileSpan & { newText?: string };
 
 export type PrepareRenameResult = FileSpan & { placeholder?: string };
 
+export type HoverResult = FileSpan & { contents: string };
+
 export type Diagnostic = {
   range: Range;
   severity?: number;
@@ -52,6 +54,8 @@ export interface LanguageClient {
   sendDidOpen(files: readonly string[]): Promise<void>;
   sendDefinition(args: FileLocation): Promise<FileSpan[]>;
   sendReferences(args: FileLocation): Promise<FileSpan[]>;
+  sendDocumentHighlight(args: FileLocation): Promise<FileSpan[]>;
+  sendHover(args: FileLocation): Promise<HoverResult | null>;
   sendPrepareRename(args: FileLocation): Promise<PrepareRenameResult | null>;
   sendRename(args: FileLocation, newName?: string): Promise<RenameLocation[]>;
   sendDocumentDiagnostic(file: string): Promise<Diagnostic[]>;
@@ -186,6 +190,21 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
         context: { includeDeclaration: true },
       });
       return normalizeLocations(result);
+    },
+    async sendDocumentHighlight(args) {
+      const result: { range: Range }[] | null = await sendRequest('textDocument/documentHighlight', {
+        textDocument: { uri: toFileUri(args.file) },
+        position: args.position,
+      });
+      return (result ?? []).map(({ range }) => ({ file: formatPath(args.file), range })).toSorted(compareFileSpans);
+    },
+    async sendHover(args) {
+      const result: { contents: { value: string }; range: Range } | null = await sendRequest('textDocument/hover', {
+        textDocument: { uri: toFileUri(args.file) },
+        position: args.position,
+      });
+      if (result === null) return null;
+      return { file: formatPath(args.file), range: result.range, contents: result.contents.value };
     },
     async sendPrepareRename(args) {
       const result: Range | { range: Range; placeholder: string } | null = await sendRequest(
