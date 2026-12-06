@@ -39,11 +39,6 @@ interface LSPLocation {
   range: Range;
 }
 
-interface LSPMultiDocumentHighlight {
-  uri: string;
-  highlights: { range: Range }[];
-}
-
 interface LSPTextEdit {
   range: Range;
   newText: string;
@@ -59,7 +54,7 @@ export interface LanguageClient {
   sendDidOpen(files: readonly string[]): Promise<void>;
   sendDefinition(args: FileLocation): Promise<FileSpan[]>;
   sendReferences(args: FileLocation): Promise<FileSpan[]>;
-  sendDocumentHighlight(args: FileLocation, filesToSearch: readonly string[]): Promise<FileSpan[]>;
+  sendDocumentHighlight(args: FileLocation): Promise<FileSpan[]>;
   sendHover(args: FileLocation): Promise<HoverResult | null>;
   sendPrepareRename(args: FileLocation): Promise<PrepareRenameResult | null>;
   sendRename(args: FileLocation, newName?: string): Promise<RenameLocation[]>;
@@ -196,19 +191,12 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
       });
       return normalizeLocations(result);
     },
-    async sendDocumentHighlight(args, filesToSearch) {
-      // `textDocument/documentHighlight` returns no highlights when the path contains `@`, as the fixture path does.
-      const result: LSPMultiDocumentHighlight[] | null = await sendRequest(
-        'custom/textDocument/multiDocumentHighlight',
-        {
-          textDocument: { uri: toFileUri(args.file) },
-          position: args.position,
-          filesToSearch: filesToSearch.map(toFileUri),
-        },
-      );
-      return (result ?? [])
-        .flatMap(({ uri, highlights }) => highlights.map(({ range }) => ({ file: toFilePath(uri), range })))
-        .toSorted(compareFileSpans);
+    async sendDocumentHighlight(args) {
+      const result: { range: Range }[] | null = await sendRequest('textDocument/documentHighlight', {
+        textDocument: { uri: toFileUri(args.file) },
+        position: args.position,
+      });
+      return (result ?? []).map(({ range }) => ({ file: formatPath(args.file), range })).toSorted(compareFileSpans);
     },
     async sendHover(args) {
       const result: { contents: { value: string }; range: Range } | null = await sendRequest('textDocument/hover', {
