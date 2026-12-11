@@ -86,6 +86,7 @@ export async function runCMKInWatchMode(args: RunnerArgs, logger: Logger): Promi
         .watch(wildcardDirectory.fileName, {
           ignored: (fileName: string, stats?: Stats) => {
             if (ignoredDirname.includes(basename(fileName))) return true;
+            if (fileName === project.config.dtsOutDir) return true;
 
             // The ignored function is called twice for the same path. The first time with stats undefined,
             // and the second time with stats provided.
@@ -93,13 +94,9 @@ export async function runCMKInWatchMode(args: RunnerArgs, logger: Logger): Promi
             // So we include it in the watch target considering it might be a directory.
             if (!stats) return false;
 
-            // In the second call, we include directories or files that match wildcards in the watch target.
-            // However, `dtsOutDir` is excluded from the watch target.
-            if (stats.isDirectory()) {
-              return fileName === project.config.dtsOutDir;
-            } else {
-              return !project.isWildcardMatchedFile(fileName);
-            }
+            // In the second call, we include directories and files that match wildcards in the watch target.
+            if (stats.isDirectory()) return false;
+            return !project.isWildcardMatchedFile(fileName);
           },
           ignoreInitial: true,
           ...(wildcardDirectory.recursive ? {} : { depth: 0 }),
