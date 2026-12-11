@@ -46,6 +46,6 @@
     "postcss-value-parser": "^4.2.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.0"
   }
 }
