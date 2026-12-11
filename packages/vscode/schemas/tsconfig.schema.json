@@ -36,13 +36,6 @@
           "title": "animation",
           "markdownDescription": "Determines whether to generate the [token](https://github.com/mizdra/css-modules-kit/blob/main/docs/glossary.md#token) of keyframes in the d.ts file."
         },
-        "keyframes": {
-          "type": "boolean",
-          "default": true,
-          "title": "keyframes",
-          "deprecationMessage": "Deprecated: Use the `animation` option instead.",
-          "markdownDescription": "Determines whether to generate the [token](https://github.com/mizdra/css-modules-kit/blob/main/docs/glossary.md#token) of keyframes in the d.ts file."
-        },
         "dashedIdents": {
           "type": "boolean",
           "default": false,

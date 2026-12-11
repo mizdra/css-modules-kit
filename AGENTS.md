@@ -150,10 +150,10 @@ function myFunction() {
 - Write PR descriptions and commit messages in English
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
   - `<type>` is one of: feat, fix, docs, refactor, test, chore, deps
-  - `[optional scope]`: choose one of core, ts-plugin, codegen, vscode, stylelint-plugin, eslint-plugin, content-mapper, zed
+  - `[optional scope]`: choose one of core, core-strada, ts-plugin, codegen, vscode, stylelint-plugin, eslint-plugin, content-mapper, zed
     - For changes spanning multiple packages, use comma-separated scopes like `feat(core, ts-plugin): ...`
 - If you make changes that affect users, add a changeset file under `.changeset`
-  - The changeset body must be a single summary line only.
+  - As a rule, the changeset body is a single summary line. Add more lines only when users need guidance, such as migration steps for a breaking change.
 - PR descriptions should be readable without knowledge of internal implementation details. Do not include API-level jargon or notes that only make sense after reading the source.
 - Assign appropriate labels when creating a PR
   - `Type: Breaking Change`: Breaking changes
