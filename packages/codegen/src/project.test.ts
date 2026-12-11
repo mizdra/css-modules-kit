@@ -1,11 +1,19 @@
 import { access, chmod, rm, writeFile } from 'node:fs/promises';
-import { TsConfigFileNotFoundError } from '@css-modules-kit/core-strada';
+import type * as CoreStrada from '@css-modules-kit/core-strada';
+import { readConfigFile, TsConfigFileNotFoundError } from '@css-modules-kit/core-strada';
 import dedent from 'dedent';
-import { describe, expect, test } from 'vite-plus/test';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { ReadCSSModuleFileError } from './error.js';
 import { createProject } from './project.js';
 import { formatDiagnostics } from './test/diagnostic.js';
 import { createIFF } from './test/fixture.js';
+
+const actualCoreStrada = await vi.importActual<typeof CoreStrada>('@css-modules-kit/core-strada');
+
+vi.mock('@css-modules-kit/core-strada', async (importOriginal) => {
+  const actual = await importOriginal<typeof CoreStrada>();
+  return { ...actual, readConfigFile: vi.fn(actual.readConfigFile) };
+});
 
 describe('createProject', () => {
   test('throws TsConfigFileNotFoundError when tsconfig.json does not exist', async () => {
@@ -482,6 +490,36 @@ describe('getDiagnostics', () => {
             "line": 1,
           },
           "text": "Cannot import module './non-existent-2.module.css'",
+        },
+      ]
+    `);
+  });
+  test('runs the check phase when the config reports only warnings', async () => {
+    vi.mocked(readConfigFile).mockImplementationOnce((project) => {
+      const config = actualCoreStrada.readConfigFile(project);
+      return { ...config, diagnostics: [...config.diagnostics, { category: 'warning', text: 'test warning' }] };
+    });
+    const iff = await createIFF({
+      'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
+      'src/a.module.css': `@import './non-existent.module.css';`,
+    });
+    const project = createProject({ project: iff.rootDir });
+    const diagnostics = project.getDiagnostics();
+    expect(formatDiagnostics(diagnostics, iff.rootDir)).toMatchInlineSnapshot(`
+      [
+        {
+          "category": "warning",
+          "text": "test warning",
+        },
+        {
+          "category": "error",
+          "fileName": "<rootDir>/src/a.module.css",
+          "length": 25,
+          "start": {
+            "column": 10,
+            "line": 1,
+          },
+          "text": "Cannot import module './non-existent.module.css'",
         },
       ]
     `);
