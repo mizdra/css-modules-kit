@@ -465,6 +465,35 @@ describe('parseRule', () => {
     `);
   });
 
+  test('calculates the location of a selector on the second line of an indented rule', () => {
+    const [rule] = fakeRules(
+      fakeRoot(dedent`
+        @media print {
+          .a_1,
+          #a_2 {}
+        }
+      `),
+    );
+    expect(parseRule(rule!).localSelectors[1]).toMatchObject({
+      name: 'a_2',
+      loc: { start: { line: 3, column: 4, offset: 26 }, end: { line: 3, column: 7, offset: 29 } },
+    });
+  });
+
+  test('calculates the location of a selector after a comment', () => {
+    const [rule] = fakeRules(fakeRoot('.a_1 /* c */ , /* d */ #a_2 /* e */ {}'));
+    expect(parseRule(rule!).localSelectors).toMatchObject([
+      {
+        name: 'a_1',
+        loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 5, offset: 4 } },
+      },
+      {
+        name: 'a_2',
+        loc: { start: { line: 1, column: 25, offset: 24 }, end: { line: 1, column: 28, offset: 27 } },
+      },
+    ]);
+  });
+
   describe('`:local(...)` and `:global(...)`', () => {
     test('collects class selectors and ID selectors wrapped by `:local(...)`', () => {
       expect(parseRuleSimply(':local(.local1 :is(#local2)) {}')).toStrictEqual(['local1', 'local2']);
@@ -715,6 +744,24 @@ describe('parseRule', () => {
               "column": 8,
               "line": 1,
               "offset": 7,
+            },
+            "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
+          },
+        ]
+      `);
+    });
+
+    test('calculates the location of a diagnostic after a comment', () => {
+      const [rule] = fakeRules(fakeRoot('.a_1 /* c */ :local .a_2 {}'));
+      expect(parseRule(rule!).diagnostics).toMatchInlineSnapshot(`
+        [
+          {
+            "category": "error",
+            "length": 6,
+            "start": {
+              "column": 14,
+              "line": 1,
+              "offset": 13,
             },
             "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
           },
