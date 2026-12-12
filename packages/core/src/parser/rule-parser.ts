@@ -120,14 +120,8 @@ interface ParseRuleResult {
 }
 
 function convertNodeToLocalSelector(rule: Rule, node: ClassOrIdNode): LocalSelector {
-  // If `rule` is `.a, .b { color: red; }` and `node` is `.b`,
-  // `rule.source` is `{ start: { line: 1, column: 1 }, end: { line: 1, column: 22 } }`
-  // And `node.source` is `{ start: { line: 1, column: 5 }, end: { line: 1, column: 6 } }`.
-  const start = {
-    line: rule.source!.start!.line + node.source!.start!.line - 1,
-    column: rule.source!.start!.column + node.source!.start!.column,
-    offset: rule.source!.start!.offset + node.sourceIndex + 1,
-  };
+  // Add 1 to skip the leading `.` or `#`.
+  const start = rule.positionBy({ index: node.sourceIndex + 1 });
   /**
    * When there is a selector like `.\31 backslash`, `node.value` becomes `"1backslash"`.
    * In other words, it is the string after escape sequences have been interpreted.
@@ -150,10 +144,24 @@ function convertNodeToLocalSelector(rule: Rule, node: ClassOrIdNode): LocalSelec
 }
 
 /**
+ * Parse the selector of the rule as written in the source, so that `node.sourceIndex` is an index into the source.
+ */
+function parseSelector(rule: Rule): selectorParser.Root {
+  // When a selector contains comments and PostCSS removes them from `rule.selector`, PostCSS sets `rule.raws.selector`
+  // to keep the original. Otherwise, `rule.raws.selector` is undefined.
+  const rawSelector = rule.raws.selector;
+  // Parse `rule.selector` as is when there is no raw selector, or when the raw selector is outdated.
+  // The latter happens in stylelint-plugin, because other Stylelint rules may rewrite only `rule.selector` with `--fix`.
+  if (rawSelector?.value !== rule.selector) return selectorParser().astSync(rule);
+  // `astSync(rawSelector.raw)` is simpler, but the errors it throws for invalid selectors lack the file name and position.
+  return selectorParser().astSync(rule.clone({ selector: rawSelector.raw }));
+}
+
+/**
  * Parse a rule and collect local class selectors and local ID selectors.
  */
 export function parseRule(rule: Rule): ParseRuleResult {
-  const root = selectorParser().astSync(rule);
+  const root = parseSelector(rule);
   const { nodes, diagnostics } = collectLocalClassAndIdSelectors(rule, root);
   return {
     localSelectors: nodes.map((node) => convertNodeToLocalSelector(rule, node)),
