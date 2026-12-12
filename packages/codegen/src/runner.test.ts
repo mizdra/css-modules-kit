@@ -47,7 +47,7 @@ describe('runCMK', () => {
   test('reports diagnostics if errors are found', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
       'src/b.module.css': '.b_1 { color: red; }',
     });
     const loggerSpy = createLoggerSpy();
@@ -58,12 +58,12 @@ describe('runCMK', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -71,7 +71,7 @@ describe('runCMK', () => {
   test('returns false if errors are found', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
     });
     const result1 = await runCMK(fakeParsedArgs({ project: iff.rootDir }), createLoggerSpy());
     expect(result1).toBe(false);
@@ -82,7 +82,7 @@ describe('runCMK', () => {
   test('emits .d.ts files even if there are diagnostics', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
       'src/b.module.css': '.b_1 { color: red; }',
     });
     const loggerSpy = createLoggerSpy();
@@ -149,7 +149,7 @@ describe('runCMKInWatchMode', () => {
   test('reports diagnostics if errors are found', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
       'src/b.module.css': '.b_1 { color: red; }',
     });
     const loggerSpy = createLoggerSpy();
@@ -160,12 +160,12 @@ describe('runCMKInWatchMode', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -173,7 +173,7 @@ describe('runCMKInWatchMode', () => {
   test('emits .d.ts files even if there are diagnostics', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
       'src/b.module.css': '.b_1 { color: red; }',
     });
     const loggerSpy = createLoggerSpy();
@@ -246,7 +246,7 @@ describe('runCMKInWatchMode', () => {
     loggerSpy.logDiagnostics.mockClear();
 
     // Add a file
-    await writeFile(iff.join('src/b.module.css'), '.b_1 {');
+    await writeFile(iff.join('src/b.module.css'), '.b_1 { color: red; } @value;');
     await vi.waitFor(async () => {
       // Wait for watcher to emit and report diagnostics
       expect(loggerSpy.logDiagnostics).toHaveBeenCalledTimes(1);
@@ -254,7 +254,7 @@ describe('runCMKInWatchMode', () => {
     });
 
     // Change a file
-    await writeFile(iff.join('src/b.module.css'), '.b_2 {');
+    await writeFile(iff.join('src/b.module.css'), '.b_2 { color: red; } @value;');
     await vi.waitFor(async () => {
       // Wait for watcher to emit and report diagnostics
       expect(loggerSpy.logDiagnostics).toHaveBeenCalledTimes(2);
@@ -282,9 +282,9 @@ describe('runCMKInWatchMode', () => {
 
     // Make rapid changes
     await Promise.all([
-      writeFile(iff.join('src/a.module.css'), '.a_1 {'),
-      writeFile(iff.join('src/b.module.css'), '.b_1 {'),
-      writeFile(iff.join('src/c.module.css'), '.c_1 {'),
+      writeFile(iff.join('src/a.module.css'), '@value;'),
+      writeFile(iff.join('src/b.module.css'), '@value;'),
+      writeFile(iff.join('src/c.module.css'), '@value;'),
     ]);
     await vi.waitFor(() => {
       // Wait for watcher to emit and report diagnostics

@@ -114,35 +114,29 @@ test('omits tokens whose name fails validateTokenName', () => {
 test('converts parse diagnostics into mapper diagnostics', () => {
   const source = dedent`
     .a_1 { color: red; }
-    .a_2 {
+    @value;
   `;
   expect(run(source)).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 { color: red; }
      ^^^ #0
-     ^^^ #3
-    ¦ #2
-    .a_2 {
-     ^^^ #1
-     ^^^ #4
-    ^ diag#0
+     ^^^ #2
+    ¦ #1
+    @value;
+    ^^^^^^^ diag#0
 
     === generated ===
     interface Styles { readonly 'a_1': string }
                                 ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly 'a_2': string }
-                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #2 Atom(Definition)
+                  ^^^^^^ #1 Atom(Definition)
     styles['a_1'];
-            ^^^ #3 Verbatim(Rename)
-    styles['a_2'];
-            ^^^ #4 Verbatim(Rename)
+            ^^^ #2 Verbatim(Rename)
     export default styles;
 
 
     === diagnostics ===
-    diag#0: Unclosed block"
+    diag#0: \`@value\` is a invalid syntax."
   `);
 });
 

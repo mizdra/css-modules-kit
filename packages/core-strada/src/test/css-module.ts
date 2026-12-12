@@ -13,7 +13,6 @@ export function readAndParseCSSModule(
   }
   return parseCSSModule(text, {
     fileName: path,
-    includeSyntaxError: false,
     animation: options?.animation ?? true,
     dashedIdents: options?.dashedIdents ?? false,
     container: options?.container ?? false,

@@ -39,7 +39,7 @@ export interface Project {
    * Get all diagnostics.
    * Including three types of diagnostics: project diagnostics, syntactic diagnostics, and semantic diagnostics.
    * - Project diagnostics: For example, it includes configuration errors in tsconfig.json or warnings when there are no target files.
-   * - Syntactic diagnostics: Syntax errors in CSS Module files.
+   * - Syntactic diagnostics: Errors found while parsing CSS Module files, such as invalid token names.
    * - Semantic diagnostics: Errors related to the use of imports and exports in CSS module files.
    * If there are any project diagnostics or syntactic diagnostics, semantic diagnostics will be skipped.
    */
@@ -154,7 +154,6 @@ export function createProject(args: ProjectArgs): Project {
     }
     return parseCSSModule(text, {
       fileName,
-      includeSyntaxError: true,
       animation: config.animation,
       dashedIdents: config.dashedIdents,
       container: config.container,

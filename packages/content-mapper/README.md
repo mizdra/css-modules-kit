@@ -93,7 +93,6 @@ The following features target the syntax that is supported in the table above.
 | Update import statements when moving `*.module.css`                | Supported |                                                                                       |
 | Diagnostics for invalid token names                                | Supported |                                                                                       |
 | Diagnostics for unknown tokens on `styles`                         | Supported |                                                                                       |
-| Diagnostics for CSS syntax errors                                  | Supported |                                                                                       |
 | Diagnostics for unknown token references and unresolved specifiers | Planned   |                                                                                       |
 | Definition Preview by Hover                                        | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
 | Create CSS Module file for current file                            | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |

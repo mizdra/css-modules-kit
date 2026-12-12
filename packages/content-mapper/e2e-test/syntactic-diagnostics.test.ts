@@ -1,4 +1,3 @@
-import dedent from 'dedent';
 import { expect, test } from 'vite-plus/test';
 import { buildTSConfigJSON } from '../src/test/builder.js';
 import { fixtureDir, setupFixture } from './test-util/fixture.js';
@@ -6,13 +5,10 @@ import { DiagnosticSeverity, launchLanguageClient } from './test-util/language-c
 
 const client = await launchLanguageClient(fixtureDir);
 
-test('reports parse-phase diagnostics and CSS syntax errors on a CSS module', async () => {
+test('reports parse-phase diagnostics on a CSS module', async () => {
   const { iff, getFileSpan } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),
-    'a.module.css': dedent`
-      @value;
-      .a_1 {
-    `,
+    'a.module.css': `@value;`,
   });
   await client.sendDidOpen([iff.paths['a.module.css']]);
 
@@ -25,13 +21,6 @@ test('reports parse-phase diagnostics and CSS syntax errors on a CSS module', as
       code: 0,
       source: 'cmk',
       message: '`@value` is a invalid syntax.',
-    },
-    {
-      range: getFileSpan('a.module.css', '.').range,
-      severity: DiagnosticSeverity.Error,
-      code: 0,
-      source: 'cmk',
-      message: 'Unclosed block',
     },
   ]);
 });

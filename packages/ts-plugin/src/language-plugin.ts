@@ -47,10 +47,6 @@ export function createCSSLanguagePlugin(
       const cssModuleCode = snapshot.getText(0, length);
       const cssModule = parseCSSModule(cssModuleCode, {
         fileName: scriptId,
-        // NOTE: The standard CSS Language Server reports invalid syntax errors.
-        // Therefore, if ts-plugin also reports it, the same error is reported twice.
-        // To avoid this, ts-plugin does not report invalid syntax errors.
-        includeSyntaxError: false,
         animation: config.animation,
         dashedIdents: config.dashedIdents,
         container: config.container,

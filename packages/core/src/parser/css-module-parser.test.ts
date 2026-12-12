@@ -4,7 +4,6 @@ import { parseCSSModule, type ParseCSSModuleOptions } from './css-module-parser.
 
 const options: ParseCSSModuleOptions = {
   fileName: '/test.module.css',
-  includeSyntaxError: true,
   animation: true,
   dashedIdents: false,
   container: false,
@@ -387,49 +386,8 @@ describe('parseCSSModule', () => {
       ]
     `);
   });
-  test('reports a CSS syntax error and still collects local tokens', () => {
+  test('reports no diagnostic for a CSS syntax error and still collects local tokens', () => {
     const parsed = parseCSSModule('.a_1 {', options);
-    expect(parsed.diagnostics).toMatchInlineSnapshot(`
-      [
-        {
-          "category": "error",
-          "file": {
-            "fileName": "/test.module.css",
-            "text": ".a_1 {",
-          },
-          "length": 1,
-          "start": {
-            "column": 1,
-            "line": 1,
-          },
-          "text": "Unclosed block",
-        },
-      ]
-    `);
-    expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
-  });
-  test('reports the range of a CSS syntax error that has an end position', () => {
-    const parsed = parseCSSModule('badword', options);
-    expect(parsed.diagnostics).toMatchInlineSnapshot(`
-      [
-        {
-          "category": "error",
-          "file": {
-            "fileName": "/test.module.css",
-            "text": "badword",
-          },
-          "length": 7,
-          "start": {
-            "column": 1,
-            "line": 1,
-          },
-          "text": "Unknown word badword",
-        },
-      ]
-    `);
-  });
-  test('omits CSS syntax errors when includeSyntaxError is false', () => {
-    const parsed = parseCSSModule('.a_1 {', { ...options, includeSyntaxError: false });
     expect(parsed.diagnostics).toStrictEqual([]);
     expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
   });
