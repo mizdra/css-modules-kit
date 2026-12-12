@@ -310,7 +310,7 @@ describe('parseRule', () => {
     `);
   });
 
-  test('calculates the locations of selectors in an indented rule that contains line breaks, spaces, and comments', () => {
+  test('calculates the locations of selectors surrounded by whitespace and comments', () => {
     const [rule] = fakeRules(
       fakeRoot(dedent`
         @media screen {
@@ -624,7 +624,7 @@ describe('parseRule', () => {
       `);
     });
 
-    test('calculates the locations of diagnostics in an indented rule that contains line breaks, spaces, and comments', () => {
+    test('calculates the locations of diagnostics surrounded by whitespace and comments', () => {
       const [rule] = fakeRules(
         fakeRoot(dedent`
           @media screen {
