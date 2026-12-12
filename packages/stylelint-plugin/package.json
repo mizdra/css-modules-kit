@@ -46,7 +46,7 @@
     "@css-modules-kit/core": "workspace:*"
   },
   "peerDependencies": {
-    "stylelint": "^16.0.0 || ^17.0.0"
+    "stylelint": ">=16.0.0"
   },
   "engines": {
     "node": ">=22.22.0"
