@@ -215,15 +215,6 @@ describe('parseRule', () => {
     expect(parseRuleSimply('# {}')).toStrictEqual([]);
   });
 
-  test('excludes the whitespace before and after a class selector from its name and location', () => {
-    const [rule] = fakeRules(fakeRoot('.a_1 , .a_2 {}'));
-    const [localSelector] = parseRule(rule!).localSelectors;
-    expect(localSelector).toMatchObject({
-      name: 'a_1',
-      loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 5, offset: 4 } },
-    });
-  });
-
   test('keeps escape sequences in the class name and the ID as written', () => {
     const [rule] = fakeRules(fakeRoot(String.raw`.\\a_1, .\'a_2, #\31 a_3 {}`));
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
@@ -319,179 +310,103 @@ describe('parseRule', () => {
     `);
   });
 
-  test('calculates the location of a class selector in an indented rule', () => {
+  test('calculates the locations of selectors in an indented rule that contains line breaks, spaces, and comments', () => {
     const [rule] = fakeRules(
       fakeRoot(dedent`
         @media screen {
-          .a_1 {}
-        }
-      `),
-    );
-    expect(parseRule(rule!)).toMatchInlineSnapshot(`
-      {
-        "diagnostics": [],
-        "localSelectors": [
-          {
-            "declarationLoc": {
-              "end": {
-                "column": 10,
-                "line": 2,
-                "offset": 25,
-              },
-              "start": {
-                "column": 3,
-                "line": 2,
-                "offset": 18,
-              },
-            },
-            "loc": {
-              "end": {
-                "column": 7,
-                "line": 2,
-                "offset": 22,
-              },
-              "start": {
-                "column": 4,
-                "line": 2,
-                "offset": 19,
-              },
-            },
-            "name": "a_1",
-            "type": "class",
-          },
-        ],
-      }
-    `);
-  });
-
-  test('calculates the locations of class selectors on the second and later lines of a selector', () => {
-    const [rule] = fakeRules(
-      fakeRoot(dedent`
-        .a_1,
-        .a_2
-          + .a_3 {}
-      `),
-    );
-    expect(parseRule(rule!)).toMatchInlineSnapshot(`
-      {
-        "diagnostics": [],
-        "localSelectors": [
-          {
-            "declarationLoc": {
-              "end": {
-                "column": 12,
-                "line": 3,
-                "offset": 22,
-              },
-              "start": {
-                "column": 1,
-                "line": 1,
-                "offset": 0,
-              },
-            },
-            "loc": {
-              "end": {
-                "column": 5,
-                "line": 1,
-                "offset": 4,
-              },
-              "start": {
-                "column": 2,
-                "line": 1,
-                "offset": 1,
-              },
-            },
-            "name": "a_1",
-            "type": "class",
-          },
-          {
-            "declarationLoc": {
-              "end": {
-                "column": 12,
-                "line": 3,
-                "offset": 22,
-              },
-              "start": {
-                "column": 1,
-                "line": 1,
-                "offset": 0,
-              },
-            },
-            "loc": {
-              "end": {
-                "column": 5,
-                "line": 2,
-                "offset": 10,
-              },
-              "start": {
-                "column": 2,
-                "line": 2,
-                "offset": 7,
-              },
-            },
-            "name": "a_2",
-            "type": "class",
-          },
-          {
-            "declarationLoc": {
-              "end": {
-                "column": 12,
-                "line": 3,
-                "offset": 22,
-              },
-              "start": {
-                "column": 1,
-                "line": 1,
-                "offset": 0,
-              },
-            },
-            "loc": {
-              "end": {
-                "column": 9,
-                "line": 3,
-                "offset": 19,
-              },
-              "start": {
-                "column": 6,
-                "line": 3,
-                "offset": 16,
-              },
-            },
-            "name": "a_3",
-            "type": "class",
-          },
-        ],
-      }
-    `);
-  });
-
-  test('calculates the location of a selector on the second line of an indented rule', () => {
-    const [rule] = fakeRules(
-      fakeRoot(dedent`
-        @media print {
           .a_1,
-          #a_2 {}
+          .a_2 , /* c */ #a_3 {}
         }
       `),
     );
-    expect(parseRule(rule!).localSelectors[1]).toMatchObject({
-      name: 'a_2',
-      loc: { start: { line: 3, column: 4, offset: 26 }, end: { line: 3, column: 7, offset: 29 } },
-    });
-  });
-
-  test('calculates the location of a selector after a comment', () => {
-    const [rule] = fakeRules(fakeRoot('.a_1 /* c */ , /* d */ #a_2 /* e */ {}'));
-    expect(parseRule(rule!).localSelectors).toMatchObject([
-      {
-        name: 'a_1',
-        loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 5, offset: 4 } },
-      },
-      {
-        name: 'a_2',
-        loc: { start: { line: 1, column: 25, offset: 24 }, end: { line: 1, column: 28, offset: 27 } },
-      },
-    ]);
+    expect(parseRule(rule!).localSelectors).toMatchInlineSnapshot(`
+      [
+        {
+          "declarationLoc": {
+            "end": {
+              "column": 25,
+              "line": 3,
+              "offset": 48,
+            },
+            "start": {
+              "column": 3,
+              "line": 2,
+              "offset": 18,
+            },
+          },
+          "loc": {
+            "end": {
+              "column": 7,
+              "line": 2,
+              "offset": 22,
+            },
+            "start": {
+              "column": 4,
+              "line": 2,
+              "offset": 19,
+            },
+          },
+          "name": "a_1",
+          "type": "class",
+        },
+        {
+          "declarationLoc": {
+            "end": {
+              "column": 25,
+              "line": 3,
+              "offset": 48,
+            },
+            "start": {
+              "column": 3,
+              "line": 2,
+              "offset": 18,
+            },
+          },
+          "loc": {
+            "end": {
+              "column": 7,
+              "line": 3,
+              "offset": 30,
+            },
+            "start": {
+              "column": 4,
+              "line": 3,
+              "offset": 27,
+            },
+          },
+          "name": "a_2",
+          "type": "class",
+        },
+        {
+          "declarationLoc": {
+            "end": {
+              "column": 25,
+              "line": 3,
+              "offset": 48,
+            },
+            "start": {
+              "column": 3,
+              "line": 2,
+              "offset": 18,
+            },
+          },
+          "loc": {
+            "end": {
+              "column": 22,
+              "line": 3,
+              "offset": 45,
+            },
+            "start": {
+              "column": 19,
+              "line": 3,
+              "offset": 42,
+            },
+          },
+          "name": "a_3",
+          "type": "id",
+        },
+      ]
+    `);
   });
 
   describe('`:local(...)` and `:global(...)`', () => {
@@ -709,12 +624,13 @@ describe('parseRule', () => {
       `);
     });
 
-    test('calculates the location of a diagnostic on the second line of a selector', () => {
+    test('calculates the locations of diagnostics in an indented rule that contains line breaks, spaces, and comments', () => {
       const [rule] = fakeRules(
         fakeRoot(dedent`
-          @import './a.module.css';
-          .a_1
-            :local .a_2 {}
+          @media screen {
+            .a_1
+              :local , /* c */ :global {}
+          }
         `),
       );
       expect(parseRule(rule!).diagnostics).toMatchInlineSnapshot(`
@@ -723,47 +639,21 @@ describe('parseRule', () => {
             "category": "error",
             "length": 6,
             "start": {
-              "column": 3,
+              "column": 5,
               "line": 3,
-              "offset": 33,
+              "offset": 27,
             },
             "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
           },
-        ]
-      `);
-    });
-
-    test('excludes the whitespace before and after `:local` from the length of a diagnostic', () => {
-      const [rule] = fakeRules(fakeRoot('.a_1 , :local , .a_2 {}'));
-      expect(parseRule(rule!).diagnostics).toMatchInlineSnapshot(`
-        [
           {
             "category": "error",
-            "length": 6,
+            "length": 7,
             "start": {
-              "column": 8,
-              "line": 1,
-              "offset": 7,
+              "column": 22,
+              "line": 3,
+              "offset": 44,
             },
-            "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
-          },
-        ]
-      `);
-    });
-
-    test('calculates the location of a diagnostic after a comment', () => {
-      const [rule] = fakeRules(fakeRoot('.a_1 /* c */ :local .a_2 {}'));
-      expect(parseRule(rule!).diagnostics).toMatchInlineSnapshot(`
-        [
-          {
-            "category": "error",
-            "length": 6,
-            "start": {
-              "column": 14,
-              "line": 1,
-              "offset": 13,
-            },
-            "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
+            "text": "css-modules-kit does not support \`:global\`. Use \`:global(...)\` instead.",
           },
         ]
       `);
