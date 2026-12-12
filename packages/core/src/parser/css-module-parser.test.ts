@@ -12,12 +12,13 @@ const options: ParseCSSModuleOptions = {
 };
 
 describe('parseCSSModule', () => {
-  test('collects a local token from a class selector, a `@value` declaration, and a `@keyframes` rule', () => {
+  test('collects a local token from a class selector, an ID selector, a `@value` declaration, and a `@keyframes` rule', () => {
     const parsed = parseCSSModule(
       dedent`
         .a_1 {}
         @value a_2: red;
         @keyframes a_3 {}
+        #a_4 {}
       `,
       options,
     );
@@ -107,14 +108,49 @@ describe('parseCSSModule', () => {
             },
             "name": "a_3",
           },
+          {
+            "declarationLoc": {
+              "end": {
+                "column": 8,
+                "line": 4,
+                "offset": 50,
+              },
+              "start": {
+                "column": 1,
+                "line": 4,
+                "offset": 43,
+              },
+            },
+            "loc": {
+              "end": {
+                "column": 5,
+                "line": 4,
+                "offset": 47,
+              },
+              "start": {
+                "column": 2,
+                "line": 4,
+                "offset": 44,
+              },
+            },
+            "name": "a_4",
+          },
         ],
         "text": ".a_1 {}
       @value a_2: red;
-      @keyframes a_3 {}",
+      @keyframes a_3 {}
+      #a_4 {}",
         "tokenImporters": [],
         "tokenReferences": [],
       }
     `);
+  });
+  test('collects a token for each of a class selector and an ID selector with the same name', () => {
+    const parsed = parseCSSModule('.a_1 {} #a_1 {}', options);
+    expect(parsed.localTokens).toMatchObject([
+      { name: 'a_1', loc: { start: { offset: 1 } } },
+      { name: 'a_1', loc: { start: { offset: 9 } } },
+    ]);
   });
   test('collects local tokens from rules nested in at-rules', () => {
     const parsed = parseCSSModule(

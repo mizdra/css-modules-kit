@@ -16,12 +16,15 @@ For example, consider the following CSS file:
 .a_4 {
   color: red;
 }
+#a_5 {
+  color: red;
+}
 :root {
-  --a-5: red;
+  --a-6: red;
 }
 ```
 
-In this case, `a_1`, `a_2`, `a_3`, `a_4`, `b_1` and `b_2_alias` are tokens. If `dashedIdents` option is `true`, `--a-5` is also a token. If `container` option is `true`, container names used in `container-name`, the `container` shorthand, and `@container` are also tokens.
+In this case, `a_1`, `a_2`, `a_3`, `a_4`, `a_5`, `b_1` and `b_2_alias` are tokens. If `dashedIdents` option is `true`, `--a-6` is also a token. If `container` option is `true`, container names used in `container-name`, the `container` shorthand, and `@container` are also tokens.
 
 ## Corresponding Component File
 

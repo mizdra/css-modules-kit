@@ -44,4 +44,5 @@ If you want to keep unused class names in your CSS module files for future use, 
 - Whether a class name is used or not is determined by a partial match with the text in the file.
   - For example, if a component file contains the characters `styles.foo`, then `foo` is considered to be used.
 - `:global(.className)` selectors are ignored and not reported as unused.
+- ID selectors (e.g. `#foo`) are not checked.
 - If no corresponding component file is found, all class names are assumed to be used (treated as a shared CSS module file).

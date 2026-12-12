@@ -70,14 +70,14 @@ To use the language features in VS Code, install the [TypeScript 7](https://mark
 
 ### CSS Modules Syntax
 
-| Syntax                                                            | Status    | Notes                                                                                                                     |
-| ----------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Local tokens: class names, `@value` definitions, `@keyframes`     | Supported |                                                                                                                           |
-| Local tokens: container names, `<dashed-ident>`s                  | Planned   | Currently, they are not available on `styles`                                                                             |
-| Local token reference: `animation-name`, `composes`, `@container` | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
-| External token reference: `composes: ... from`                    | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
-| All token importer: `@import`                                     | Planned   | Currently, tokens are not imported                                                                                        |
-| Named token importer: `@value ... from`                           | Undecided | Currently, tokens are not imported. Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Syntax                                                             | Status    | Notes                                                                                                                     |
+| ------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Local tokens: class names, IDs, `@value` definitions, `@keyframes` | Supported |                                                                                                                           |
+| Local tokens: container names, `<dashed-ident>`s                   | Planned   | Currently, they are not available on `styles`                                                                             |
+| Local token reference: `animation-name`, `composes`, `@container`  | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
+| External token reference: `composes: ... from`                     | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
+| All token importer: `@import`                                      | Planned   | Currently, tokens are not imported                                                                                        |
+| Named token importer: `@value ... from`                            | Undecided | Currently, tokens are not imported. Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
 
 See [Glossary](https://github.com/mizdra/css-modules-kit/blob/main/AGENTS.md#glossary) for the terms.
 

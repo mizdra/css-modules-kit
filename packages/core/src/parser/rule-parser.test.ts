@@ -3,9 +3,13 @@ import { describe, expect, test } from 'vite-plus/test';
 import { fakeRoot, fakeRules } from '../test/ast.js';
 import { parseRule } from './rule-parser.js';
 
-function parseRuleSimply(ruleStr: string): string[] {
+function parseRuleSimply(ruleStr: string): { classNames: string[]; ids: string[] } {
   const [rule] = fakeRules(fakeRoot(ruleStr));
-  return parseRule(rule!).classSelectors.map((classSelector) => classSelector.name);
+  const { classSelectors, idSelectors } = parseRule(rule!);
+  return {
+    classNames: classSelectors.map((classSelector) => classSelector.name),
+    ids: idSelectors.map((idSelector) => idSelector.name),
+  };
 }
 
 describe('parseRule', () => {
@@ -43,6 +47,46 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
+      }
+    `);
+  });
+
+  test('collects an ID selector', () => {
+    const [rule] = fakeRules(fakeRoot('#a_1 {}'));
+    expect(parseRule(rule!)).toMatchInlineSnapshot(`
+      {
+        "classSelectors": [],
+        "diagnostics": [],
+        "idSelectors": [
+          {
+            "declarationLoc": {
+              "end": {
+                "column": 8,
+                "line": 1,
+                "offset": 7,
+              },
+              "start": {
+                "column": 1,
+                "line": 1,
+                "offset": 0,
+              },
+            },
+            "loc": {
+              "end": {
+                "column": 5,
+                "line": 1,
+                "offset": 4,
+              },
+              "start": {
+                "column": 2,
+                "line": 1,
+                "offset": 1,
+              },
+            },
+            "name": "a_1",
+          },
+        ],
       }
     `);
   });
@@ -162,6 +206,7 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
       }
     `);
   });
@@ -200,6 +245,7 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
       }
     `);
   });
@@ -301,8 +347,18 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
       }
     `);
+  });
+
+  test('keeps escape sequences in the ID as written', () => {
+    const [rule] = fakeRules(fakeRoot(String.raw`#\31 a_1 {}`));
+    const [idSelector] = parseRule(rule!).idSelectors;
+    expect(idSelector).toMatchObject({
+      name: String.raw`\31 a_1`,
+      loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 9, offset: 8 } },
+    });
   });
 
   test('calculates the location of a class selector in an indented rule', () => {
@@ -345,6 +401,7 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
       }
     `);
   });
@@ -443,16 +500,26 @@ describe('parseRule', () => {
           },
         ],
         "diagnostics": [],
+        "idSelectors": [],
       }
     `);
   });
 
   describe('`:local(...)` and `:global(...)`', () => {
     test('collects class selectors wrapped by `:local(...)`', () => {
-      expect(parseRuleSimply(':local(.local1 :is(.local2)) {}')).toStrictEqual(['local1', 'local2']);
+      expect(parseRuleSimply(':local(.local1 :is(.local2)) {}').classNames).toStrictEqual(['local1', 'local2']);
     });
     test('omits class selectors wrapped by `:global(...)`', () => {
-      expect(parseRuleSimply('.local1 :global(.global1 :is(.global2)) .local2 {}')).toStrictEqual(['local1', 'local2']);
+      expect(parseRuleSimply('.local1 :global(.global1 :is(.global2)) .local2 {}').classNames).toStrictEqual([
+        'local1',
+        'local2',
+      ]);
+    });
+    test('collects ID selectors wrapped by `:local(...)`', () => {
+      expect(parseRuleSimply(':local(#local1) {}').ids).toStrictEqual(['local1']);
+    });
+    test('omits ID selectors wrapped by `:global(...)`', () => {
+      expect(parseRuleSimply('#local1 :global(#global1) {}').ids).toStrictEqual(['local1']);
     });
     test('reports a diagnostic for `:local(...)` or `:global(...)` nested in another one', () => {
       const rules = fakeRules(
@@ -480,6 +547,7 @@ describe('parseRule', () => {
                 "text": "A \`:global(...)\` is not allowed inside of \`:local(...)\`.",
               },
             ],
+            "idSelectors": [],
           },
           {
             "classSelectors": [],
@@ -495,6 +563,7 @@ describe('parseRule', () => {
                 "text": "A \`:local(...)\` is not allowed inside of \`:global(...)\`.",
               },
             ],
+            "idSelectors": [],
           },
           {
             "classSelectors": [],
@@ -510,6 +579,7 @@ describe('parseRule', () => {
                 "text": "A \`:local(...)\` is not allowed inside of \`:local(...)\`.",
               },
             ],
+            "idSelectors": [],
           },
           {
             "classSelectors": [],
@@ -525,6 +595,7 @@ describe('parseRule', () => {
                 "text": "A \`:global(...)\` is not allowed inside of \`:global(...)\`.",
               },
             ],
+            "idSelectors": [],
           },
         ]
       `);
@@ -545,14 +616,17 @@ describe('parseRule', () => {
           {
             "classSelectors": [],
             "diagnostics": [],
+            "idSelectors": [],
           },
           {
             "classSelectors": [],
             "diagnostics": [],
+            "idSelectors": [],
           },
           {
             "classSelectors": [],
             "diagnostics": [],
+            "idSelectors": [],
           },
         ]
       `);
@@ -612,6 +686,7 @@ describe('parseRule', () => {
                 "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
               },
             ],
+            "idSelectors": [],
           },
           {
             "classSelectors": [
@@ -655,6 +730,7 @@ describe('parseRule', () => {
                 "text": "css-modules-kit does not support \`:global\`. Use \`:global(...)\` instead.",
               },
             ],
+            "idSelectors": [],
           },
         ]
       `);

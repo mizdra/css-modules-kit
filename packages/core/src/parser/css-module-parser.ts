@@ -108,11 +108,9 @@ function collectTokens(ast: Root, animation: boolean, dashedIdents: boolean, con
         }
       }
     } else if (isRule(node)) {
-      const { classSelectors, diagnostics } = parseRule(node);
+      const { classSelectors, idSelectors, diagnostics } = parseRule(node);
       allDiagnostics.push(...diagnostics);
-      for (const classSelector of classSelectors) {
-        localTokens.push(classSelector);
-      }
+      localTokens.push(...classSelectors, ...idSelectors);
     } else if (isDeclaration(node)) {
       if (animation && isAnimationNameProp(node.prop)) {
         const { references, diagnostics } = parseAnimationNameProp(node);
