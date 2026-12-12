@@ -5,6 +5,7 @@ declare const styles = {
   'a_2': '' as string,
   'a_2': '' as string,
   'a_3': '' as string,
+  'a_4': '' as string,
   'keyframe': '' as string,
   '--custom-property': '' as string,
   '--property': '' as string,

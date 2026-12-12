@@ -2,6 +2,7 @@
 .a_2 { color: red; }
 .a_2 { color: red; }
 @value a_3: red;
+#a_4 { color: red; }
 @import './b.module.css';
 @value c_1, c_2 as c_alias from './c.module.css';
 
