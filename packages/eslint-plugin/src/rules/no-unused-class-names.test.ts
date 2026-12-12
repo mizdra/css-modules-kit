@@ -68,6 +68,17 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
+  test('does not warn unused ID selectors', async () => {
+    const iff = await createIFF({
+      'a.module.css': '#local1 {}',
+      'a.tsx': `import styles from './a.module.css';`,
+    });
+    const eslint = createESLint(iff.rootDir, config);
+    const results = await eslint.lintFiles(iff.rootDir);
+    expect(formatLintResults(results, iff.rootDir)).toStrictEqual([
+      { filePath: '<rootDir>/a.module.css', messages: [] },
+    ]);
+  });
   test('does not warn names referenced via animation-name in the same CSS', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`

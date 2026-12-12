@@ -158,7 +158,7 @@ export interface CSSModule {
    * Consider the following file:
    * ```css
    * .foo { color: red }
-   * .bar, .baz { color: red }
+   * .bar, #baz { color: red }
    * ```
    * The `localTokens` for this file would be `['foo', 'bar', 'baz']`.
    */

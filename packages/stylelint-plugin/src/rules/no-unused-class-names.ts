@@ -32,18 +32,19 @@ const ruleFunction: Rule = (_primaryOptions, _secondaryOptions, _context) => {
     const usedTokenNames = findUsedTokenNames(componentFile.text, root);
 
     root.walkRules((rule) => {
-      const { classSelectors } = parseRule(rule);
+      const { localSelectors } = parseRule(rule);
 
-      for (const classSelector of classSelectors) {
-        if (!usedTokenNames.has(classSelector.name)) {
+      for (const localSelector of localSelectors) {
+        if (localSelector.type !== 'class') continue;
+        if (!usedTokenNames.has(localSelector.name)) {
           utils.report({
             result,
             ruleName,
-            message: messages.disallow(classSelector.name, componentFile.fileName),
+            message: messages.disallow(localSelector.name, componentFile.fileName),
             node: rule,
-            index: classSelector.loc.start.offset - rule.source!.start!.offset,
-            endIndex: classSelector.loc.end.offset - rule.source!.start!.offset,
-            word: classSelector.name,
+            index: localSelector.loc.start.offset - rule.source!.start!.offset,
+            endIndex: localSelector.loc.end.offset - rule.source!.start!.offset,
+            word: localSelector.name,
           });
         }
       }

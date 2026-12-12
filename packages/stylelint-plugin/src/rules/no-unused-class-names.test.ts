@@ -76,6 +76,16 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
+  test('does not warn unused ID selectors', async () => {
+    const iff = await createIFF({
+      'a.module.css': '#local1 {}',
+      'a.tsx': `import styles from './a.module.css';`,
+    });
+    const results = await lint(iff.rootDir);
+    expect(formatLinterResult(results, iff.rootDir)).toStrictEqual([
+      { source: '<rootDir>/a.module.css', warnings: [] },
+    ]);
+  });
   test('does not warn names referenced via animation-name in the same CSS', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`

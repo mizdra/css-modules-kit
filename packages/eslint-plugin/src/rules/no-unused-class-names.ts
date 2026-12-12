@@ -36,24 +36,25 @@ export const noUnusedClassNames: Rule.RuleModule = {
     const usedTokenNames = findUsedTokenNames(componentFile.text, root);
 
     root.walkRules((rule) => {
-      const { classSelectors } = parseRule(rule);
+      const { localSelectors } = parseRule(rule);
 
-      for (const classSelector of classSelectors) {
-        if (!usedTokenNames.has(classSelector.name)) {
+      for (const localSelector of localSelectors) {
+        if (localSelector.type !== 'class') continue;
+        if (!usedTokenNames.has(localSelector.name)) {
           context.report({
             loc: {
               start: {
-                line: classSelector.loc.start.line,
-                column: classSelector.loc.start.column,
+                line: localSelector.loc.start.line,
+                column: localSelector.loc.start.column,
               },
               end: {
-                line: classSelector.loc.end.line,
-                column: classSelector.loc.end.column,
+                line: localSelector.loc.end.line,
+                column: localSelector.loc.end.column,
               },
             },
             messageId: 'disallow',
             data: {
-              className: classSelector.name,
+              className: localSelector.name,
               componentFileName: basename(componentFile.fileName),
             },
           });

@@ -113,7 +113,7 @@ function myFunction() {
 
 ## Glossary
 
-- **Token**: A generic term for things exported by CSS Modules, such as class names, `@value` definitions, `@keyframes` names, container names (when `cmkOptions.container` is enabled), and `<dashed-ident>`s (custom properties, when `cmkOptions.dashedIdents` is enabled).
+- **Token**: A generic term for things exported by CSS Modules, such as class names, IDs, `@value` definitions, `@keyframes` names, container names (when `cmkOptions.container` is enabled), and `<dashed-ident>`s (custom properties, when `cmkOptions.dashedIdents` is enabled).
 - **Token importer**: A statement that imports tokens from another file. The imported tokens are also exported from the current file. There are two kinds:
   - **All token importer**: Imports all tokens exported by another file, like `@import '<specifier>'`.
   - **Named token importer**: Imports specific tokens from another file, like `@value <name>, <name> as <local-name> from '<specifier>'`. It holds an entry per imported token.
