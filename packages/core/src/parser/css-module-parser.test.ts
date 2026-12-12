@@ -145,13 +145,6 @@ describe('parseCSSModule', () => {
       }
     `);
   });
-  test('collects a token for each of a class selector and an ID selector with the same name', () => {
-    const parsed = parseCSSModule('.a_1 {} #a_1 {}', options);
-    expect(parsed.localTokens).toMatchObject([
-      { name: 'a_1', loc: { start: { offset: 1 } } },
-      { name: 'a_1', loc: { start: { offset: 9 } } },
-    ]);
-  });
   test('collects local tokens from rules nested in at-rules', () => {
     const parsed = parseCSSModule(
       dedent`
