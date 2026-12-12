@@ -1,5 +1,23 @@
 # @css-modules-kit/stylelint-plugin
 
+## 2.0.0
+
+### Major Changes
+
+- [#485](https://github.com/mizdra/css-modules-kit/pull/485) [`05f2b00`](https://github.com/mizdra/css-modules-kit/commit/05f2b00211259ab1358af7418f5eb21bbfcf25c9) - Require Node.js >=22.22.0.
+
+### Minor Changes
+
+- [#494](https://github.com/mizdra/css-modules-kit/pull/494) [`04ddc38`](https://github.com/mizdra/css-modules-kit/commit/04ddc3895bfd439b5d5fbeafcfbf390ad4917b06) - feat: support Stylelint v18, and relax the peer dependency range of `stylelint` to `>=16.0.0`
+
+### Patch Changes
+
+- [#493](https://github.com/mizdra/css-modules-kit/pull/493) [`9802830`](https://github.com/mizdra/css-modules-kit/commit/9802830439ac6662ba62f6bed45c1caea84734c9) - fix: fix false positives of `declaration-property-value-no-unknown` for `composes`
+
+- [#491](https://github.com/mizdra/css-modules-kit/pull/491) [`321ca9a`](https://github.com/mizdra/css-modules-kit/commit/321ca9a0b5321f2e7352a9bb7fce0393c547cdfe) - fix: fix the wrong locations of class names and IDs after a comment in a selector, and on the second and later lines of a selector in an indented rule
+- Updated dependencies [[`321ca9a`](https://github.com/mizdra/css-modules-kit/commit/321ca9a0b5321f2e7352a9bb7fce0393c547cdfe), [`05f2b00`](https://github.com/mizdra/css-modules-kit/commit/05f2b00211259ab1358af7418f5eb21bbfcf25c9), [`61c1930`](https://github.com/mizdra/css-modules-kit/commit/61c1930ca0becef809413617c0ad45c5641baa75), [`4430842`](https://github.com/mizdra/css-modules-kit/commit/4430842bc749b2abbc8f46a51f88b0a23cc2a97b), [`f5aefc0`](https://github.com/mizdra/css-modules-kit/commit/f5aefc0aa58d183ac5f1b7233be96f0636907ef1)]:
+  - @css-modules-kit/core@2.0.0
+
 ## 1.4.2
 
 ### Patch Changes
