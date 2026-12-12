@@ -211,8 +211,8 @@ describe('parseRule', () => {
   });
 
   test('omits class selectors and ID selectors whose name is empty', () => {
-    expect(parseRuleSimply('.a_1. {}')).toStrictEqual(['a_1']);
-    expect(parseRuleSimply('.a_1# {}')).toStrictEqual(['a_1']);
+    expect(parseRuleSimply('. {}')).toStrictEqual([]);
+    expect(parseRuleSimply('# {}')).toStrictEqual([]);
   });
 
   test('excludes the whitespace before and after a class selector from its name and location', () => {
