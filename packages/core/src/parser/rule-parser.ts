@@ -145,12 +145,15 @@ function convertNodeToLocalSelector(rule: Rule, node: ClassOrIdNode): LocalSelec
 
 /**
  * Parse the selector of the rule as written in the source, so that `node.sourceIndex` is an index into the source.
- * `rule.selector` is not always as written, because PostCSS removes comments from it and keeps the original in `raws`.
  */
 function parseSelector(rule: Rule): selectorParser.Root {
+  // When a selector contains comments and PostCSS removes them from `rule.selector`, PostCSS sets `rule.raws.selector`
+  // to keep the original. Otherwise, `rule.raws.selector` is undefined.
   const rawSelector = rule.raws.selector;
+  // Parse `rule.selector` as is when there is no raw selector, or when the raw selector is outdated.
+  // The latter happens in stylelint-plugin, because other Stylelint rules may rewrite only `rule.selector` with `--fix`.
   if (rawSelector?.value !== rule.selector) return selectorParser().astSync(rule);
-  // Pass a rule instead of a string, because syntax errors have no file name and position when a string is passed.
+  // `astSync(rawSelector.raw)` is simpler, but the errors it throws for invalid selectors lack the file name and position.
   return selectorParser().astSync(rule.clone({ selector: rawSelector.raw }));
 }
 
