@@ -96,11 +96,12 @@ function collectLocalClassAndIdSelectors(rule: Rule, root: selectorParser.Root):
   }
 }
 
-interface ClassSelector {
-  /** The class name. It does not include the leading dot. */
+interface LocalSelector {
+  type: 'class' | 'id';
+  /** The class name or the ID. It does not include the leading `.` or `#`. */
   name: string;
   /**
-   * The location of the class selector.
+   * The location of the class name or the ID.
    * @example `.a {}` has `loc` as `{ start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 3, offset: 2 } }`.
    */
   loc: Location;
@@ -111,28 +112,13 @@ interface ClassSelector {
   declarationLoc: Location;
 }
 
-interface IdSelector {
-  /** The ID. It does not include the leading `#`. */
-  name: string;
-  /**
-   * The location of the ID selector.
-   * @example `#a {}` has `loc` as `{ start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 3, offset: 2 } }`.
-   */
-  loc: Location;
-  /**
-   * The location of the declaration of the token in the source file.
-   * @example `#a {}` has `declarationLoc` as `{ start: { line: 1, column: 1, offset: 0 }, end: { line: 1, column: 6, offset: 5 } }`.
-   */
-  declarationLoc: Location;
-}
-
 interface ParseRuleResult {
-  classSelectors: ClassSelector[];
-  idSelectors: IdSelector[];
+  /** The local class selectors and the local ID selectors, in source order. */
+  localSelectors: LocalSelector[];
   diagnostics: DiagnosticWithDetachedLocation[];
 }
 
-function convertNodeToSelector(rule: Rule, node: ClassOrIdNode): ClassSelector | IdSelector {
+function convertNodeToLocalSelector(rule: Rule, node: ClassOrIdNode): LocalSelector {
   // If `rule` is `.a, .b { color: red; }` and `node` is `.b`,
   // `rule.source` is `{ start: { line: 1, column: 1 }, end: { line: 1, column: 22 } }`
   // And `node.source` is `{ start: { line: 1, column: 5 }, end: { line: 1, column: 6 } }`.
@@ -155,6 +141,7 @@ function convertNodeToSelector(rule: Rule, node: ClassOrIdNode): ClassSelector |
     offset: start.offset + rawName.length,
   };
   return {
+    type: node.type,
     name: rawName,
     loc: { start, end },
     declarationLoc: { start: rule.source!.start!, end: rule.positionBy({ index: rule.toString().length }) },
@@ -168,12 +155,7 @@ export function parseRule(rule: Rule): ParseRuleResult {
   const root = selectorParser().astSync(rule);
   const { nodes, diagnostics } = collectLocalClassAndIdSelectors(rule, root);
   return {
-    classSelectors: nodes
-      .filter((node) => selectorParser.isClassName(node))
-      .map((node) => convertNodeToSelector(rule, node)),
-    idSelectors: nodes
-      .filter((node) => selectorParser.isIdentifier(node))
-      .map((node) => convertNodeToSelector(rule, node)),
+    localSelectors: nodes.map((node) => convertNodeToLocalSelector(rule, node)),
     diagnostics,
   };
 }

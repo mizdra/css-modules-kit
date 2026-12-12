@@ -3,13 +3,9 @@ import { describe, expect, test } from 'vite-plus/test';
 import { fakeRoot, fakeRules } from '../test/ast.js';
 import { parseRule } from './rule-parser.js';
 
-function parseRuleSimply(ruleStr: string): { classNames: string[]; ids: string[] } {
+function parseRuleSimply(ruleStr: string): string[] {
   const [rule] = fakeRules(fakeRoot(ruleStr));
-  const { classSelectors, idSelectors } = parseRule(rule!);
-  return {
-    classNames: classSelectors.map((classSelector) => classSelector.name),
-    ids: idSelectors.map((idSelector) => idSelector.name),
-  };
+  return parseRule(rule!).localSelectors.map((localSelector) => localSelector.name);
 }
 
 describe('parseRule', () => {
@@ -17,7 +13,8 @@ describe('parseRule', () => {
     const [rule] = fakeRules(fakeRoot('.a_1 {}'));
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -44,58 +41,19 @@ describe('parseRule', () => {
               },
             },
             "name": "a_1",
-          },
-        ],
-        "diagnostics": [],
-        "idSelectors": [],
-      }
-    `);
-  });
-
-  test('collects an ID selector', () => {
-    const [rule] = fakeRules(fakeRoot('#a_1 {}'));
-    expect(parseRule(rule!)).toMatchInlineSnapshot(`
-      {
-        "classSelectors": [],
-        "diagnostics": [],
-        "idSelectors": [
-          {
-            "declarationLoc": {
-              "end": {
-                "column": 8,
-                "line": 1,
-                "offset": 7,
-              },
-              "start": {
-                "column": 1,
-                "line": 1,
-                "offset": 0,
-              },
-            },
-            "loc": {
-              "end": {
-                "column": 5,
-                "line": 1,
-                "offset": 4,
-              },
-              "start": {
-                "column": 2,
-                "line": 1,
-                "offset": 1,
-              },
-            },
-            "name": "a_1",
+            "type": "class",
           },
         ],
       }
     `);
   });
 
-  test('collects every class selector in a compound selector, a complex selector, and a selector list', () => {
-    const [rule] = fakeRules(fakeRoot('.a_1.a_2 + .a_3, .a_4 {}'));
+  test('collects every class selector and ID selector in a compound selector, a complex selector, and a selector list', () => {
+    const [rule] = fakeRules(fakeRoot('.a_1#a_2 + .a_3, #a_4 {}'));
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -122,6 +80,7 @@ describe('parseRule', () => {
               },
             },
             "name": "a_1",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -149,6 +108,7 @@ describe('parseRule', () => {
               },
             },
             "name": "a_2",
+            "type": "id",
           },
           {
             "declarationLoc": {
@@ -176,6 +136,7 @@ describe('parseRule', () => {
               },
             },
             "name": "a_3",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -203,10 +164,9 @@ describe('parseRule', () => {
               },
             },
             "name": "a_4",
+            "type": "id",
           },
         ],
-        "diagnostics": [],
-        "idSelectors": [],
       }
     `);
   });
@@ -215,7 +175,8 @@ describe('parseRule', () => {
     const [rule] = fakeRules(fakeRoot(':not(.a_1) {}'));
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -242,28 +203,28 @@ describe('parseRule', () => {
               },
             },
             "name": "a_1",
+            "type": "class",
           },
         ],
-        "diagnostics": [],
-        "idSelectors": [],
       }
     `);
   });
 
   test('excludes the whitespace before and after a class selector from its name and location', () => {
     const [rule] = fakeRules(fakeRoot('.a_1 , .a_2 {}'));
-    const [classSelector] = parseRule(rule!).classSelectors;
-    expect(classSelector).toMatchObject({
+    const [localSelector] = parseRule(rule!).localSelectors;
+    expect(localSelector).toMatchObject({
       name: 'a_1',
       loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 5, offset: 4 } },
     });
   });
 
-  test('keeps escape sequences in the class name as written', () => {
-    const [rule] = fakeRules(fakeRoot(String.raw`.\\a_1, .\'a_2, .\31 a_3 {}`));
+  test('keeps escape sequences in the class name and the ID as written', () => {
+    const [rule] = fakeRules(fakeRoot(String.raw`.\\a_1, .\'a_2, #\31 a_3 {}`));
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -290,6 +251,7 @@ describe('parseRule', () => {
               },
             },
             "name": "\\\\a_1",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -317,6 +279,7 @@ describe('parseRule', () => {
               },
             },
             "name": "\\'a_2",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -344,21 +307,11 @@ describe('parseRule', () => {
               },
             },
             "name": "\\31 a_3",
+            "type": "id",
           },
         ],
-        "diagnostics": [],
-        "idSelectors": [],
       }
     `);
-  });
-
-  test('keeps escape sequences in the ID as written', () => {
-    const [rule] = fakeRules(fakeRoot(String.raw`#\31 a_1 {}`));
-    const [idSelector] = parseRule(rule!).idSelectors;
-    expect(idSelector).toMatchObject({
-      name: String.raw`\31 a_1`,
-      loc: { start: { line: 1, column: 2, offset: 1 }, end: { line: 1, column: 9, offset: 8 } },
-    });
   });
 
   test('calculates the location of a class selector in an indented rule', () => {
@@ -371,7 +324,8 @@ describe('parseRule', () => {
     );
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -398,10 +352,9 @@ describe('parseRule', () => {
               },
             },
             "name": "a_1",
+            "type": "class",
           },
         ],
-        "diagnostics": [],
-        "idSelectors": [],
       }
     `);
   });
@@ -416,7 +369,8 @@ describe('parseRule', () => {
     );
     expect(parseRule(rule!)).toMatchInlineSnapshot(`
       {
-        "classSelectors": [
+        "diagnostics": [],
+        "localSelectors": [
           {
             "declarationLoc": {
               "end": {
@@ -443,6 +397,7 @@ describe('parseRule', () => {
               },
             },
             "name": "a_1",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -470,6 +425,7 @@ describe('parseRule', () => {
               },
             },
             "name": "a_2",
+            "type": "class",
           },
           {
             "declarationLoc": {
@@ -497,29 +453,19 @@ describe('parseRule', () => {
               },
             },
             "name": "a_3",
+            "type": "class",
           },
         ],
-        "diagnostics": [],
-        "idSelectors": [],
       }
     `);
   });
 
   describe('`:local(...)` and `:global(...)`', () => {
-    test('collects class selectors wrapped by `:local(...)`', () => {
-      expect(parseRuleSimply(':local(.local1 :is(.local2)) {}').classNames).toStrictEqual(['local1', 'local2']);
+    test('collects class selectors and ID selectors wrapped by `:local(...)`', () => {
+      expect(parseRuleSimply(':local(.local1 :is(#local2)) {}')).toStrictEqual(['local1', 'local2']);
     });
-    test('omits class selectors wrapped by `:global(...)`', () => {
-      expect(parseRuleSimply('.local1 :global(.global1 :is(.global2)) .local2 {}').classNames).toStrictEqual([
-        'local1',
-        'local2',
-      ]);
-    });
-    test('collects ID selectors wrapped by `:local(...)`', () => {
-      expect(parseRuleSimply(':local(#local1) {}').ids).toStrictEqual(['local1']);
-    });
-    test('omits ID selectors wrapped by `:global(...)`', () => {
-      expect(parseRuleSimply('#local1 :global(#global1) {}').ids).toStrictEqual(['local1']);
+    test('omits class selectors and ID selectors wrapped by `:global(...)`', () => {
+      expect(parseRuleSimply('.local1 :global(.global1 :is(#global2)) #local2 {}')).toStrictEqual(['local1', 'local2']);
     });
     test('reports a diagnostic for `:local(...)` or `:global(...)` nested in another one', () => {
       const rules = fakeRules(
@@ -534,7 +480,6 @@ describe('parseRule', () => {
       expect(result).toMatchInlineSnapshot(`
         [
           {
-            "classSelectors": [],
             "diagnostics": [
               {
                 "category": "error",
@@ -547,10 +492,9 @@ describe('parseRule', () => {
                 "text": "A \`:global(...)\` is not allowed inside of \`:local(...)\`.",
               },
             ],
-            "idSelectors": [],
+            "localSelectors": [],
           },
           {
-            "classSelectors": [],
             "diagnostics": [
               {
                 "category": "error",
@@ -563,10 +507,9 @@ describe('parseRule', () => {
                 "text": "A \`:local(...)\` is not allowed inside of \`:global(...)\`.",
               },
             ],
-            "idSelectors": [],
+            "localSelectors": [],
           },
           {
-            "classSelectors": [],
             "diagnostics": [
               {
                 "category": "error",
@@ -579,10 +522,9 @@ describe('parseRule', () => {
                 "text": "A \`:local(...)\` is not allowed inside of \`:local(...)\`.",
               },
             ],
-            "idSelectors": [],
+            "localSelectors": [],
           },
           {
-            "classSelectors": [],
             "diagnostics": [
               {
                 "category": "error",
@@ -595,7 +537,7 @@ describe('parseRule', () => {
                 "text": "A \`:global(...)\` is not allowed inside of \`:global(...)\`.",
               },
             ],
-            "idSelectors": [],
+            "localSelectors": [],
           },
         ]
       `);
@@ -614,19 +556,16 @@ describe('parseRule', () => {
       expect(result).toMatchInlineSnapshot(`
         [
           {
-            "classSelectors": [],
             "diagnostics": [],
-            "idSelectors": [],
+            "localSelectors": [],
           },
           {
-            "classSelectors": [],
             "diagnostics": [],
-            "idSelectors": [],
+            "localSelectors": [],
           },
           {
-            "classSelectors": [],
             "diagnostics": [],
-            "idSelectors": [],
+            "localSelectors": [],
           },
         ]
       `);
@@ -645,7 +584,19 @@ describe('parseRule', () => {
       expect(result).toMatchInlineSnapshot(`
         [
           {
-            "classSelectors": [
+            "diagnostics": [
+              {
+                "category": "error",
+                "length": 6,
+                "start": {
+                  "column": 1,
+                  "line": 1,
+                  "offset": 0,
+                },
+                "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
+              },
+            ],
+            "localSelectors": [
               {
                 "declarationLoc": {
                   "end": {
@@ -672,24 +623,24 @@ describe('parseRule', () => {
                   },
                 },
                 "name": "local1",
+                "type": "class",
               },
             ],
+          },
+          {
             "diagnostics": [
               {
                 "category": "error",
-                "length": 6,
+                "length": 7,
                 "start": {
                   "column": 1,
-                  "line": 1,
-                  "offset": 0,
+                  "line": 2,
+                  "offset": 18,
                 },
-                "text": "css-modules-kit does not support \`:local\`. Use \`:local(...)\` instead.",
+                "text": "css-modules-kit does not support \`:global\`. Use \`:global(...)\` instead.",
               },
             ],
-            "idSelectors": [],
-          },
-          {
-            "classSelectors": [
+            "localSelectors": [
               {
                 "declarationLoc": {
                   "end": {
@@ -716,21 +667,9 @@ describe('parseRule', () => {
                   },
                 },
                 "name": "global1",
+                "type": "class",
               },
             ],
-            "diagnostics": [
-              {
-                "category": "error",
-                "length": 7,
-                "start": {
-                  "column": 1,
-                  "line": 2,
-                  "offset": 18,
-                },
-                "text": "css-modules-kit does not support \`:global\`. Use \`:global(...)\` instead.",
-              },
-            ],
-            "idSelectors": [],
           },
         ]
       `);
