@@ -52,6 +52,7 @@ function collectLocalClassAndIdSelectors(rule: Rule, root: selectorParser.Root):
 
   function visitNode(node: selectorParser.Node, wrappedBy: ':local(...)' | ':global(...)' | undefined): CollectResult {
     if (selectorParser.isClassName(node) || selectorParser.isIdentifier(node)) {
+      if (node.value === '') return { nodes: [], diagnostics: [] };
       switch (wrappedBy) {
         // If the selector is wrapped by `:local(...)` or `:global(...)`,
         // the scope is determined by the wrapper.
