@@ -1,4 +1,5 @@
 import type { AtRule, Declaration, Node, Root, Rule } from 'postcss';
+import { CssSyntaxError, parse } from 'postcss';
 import safeParser from 'postcss-safe-parser';
 import type {
   CSSModule,
@@ -191,6 +192,19 @@ function createTokenNameDiagnostic(loc: Location, violation: TokenNameViolation)
   };
 }
 
+function parseCSS(text: string, fileName: string): Root {
+  // postcss-safe-parser is used only for texts with syntax errors because it also changes the result for valid CSS.
+  // For example, it splits `--a: { b: c }` into two declarations.
+  try {
+    return parse(text, { from: fileName });
+  } catch (e) {
+    if (!(e instanceof CssSyntaxError)) throw e;
+    // `as Root` works around the types of postcss-safe-parser, which declare the return type as
+    // `Document | Root` although it always returns `Root`.
+    return safeParser(text, { from: fileName }) as Root;
+  }
+}
+
 export interface ParseCSSModuleOptions {
   fileName: string;
   animation: boolean;
@@ -208,9 +222,7 @@ export function parseCSSModule(
   text: string,
   { fileName, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
 ): CSSModule {
-  // `as Root` works around the types of postcss-safe-parser, which declare the return type as
-  // `Document | Root` although it always returns `Root`.
-  const ast = safeParser(text, { from: fileName }) as Root;
+  const ast = parseCSS(text, fileName);
   const diagnosticFile = { fileName, text };
   const allDiagnostics: DiagnosticWithLocation[] = [];
 
