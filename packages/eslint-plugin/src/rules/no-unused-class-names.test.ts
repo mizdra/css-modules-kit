@@ -116,4 +116,32 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
+  test('warns unused class names in a CSS Module file with a source map annotation', async () => {
+    const iff = await createIFF({
+      'a.module.css': dedent`
+        .local1 {}
+        /*# sourceMappingURL=data:text/plain,abc */
+      `,
+      'a.tsx': `import styles from './a.module.css';`,
+    });
+    const eslint = createESLint(iff.rootDir, config);
+    const results = await eslint.lintFiles(iff.rootDir);
+    expect(formatLintResults(results, iff.rootDir)).toMatchInlineSnapshot(`
+      [
+        {
+          "filePath": "<rootDir>/a.module.css",
+          "messages": [
+            {
+              "column": 2,
+              "endColumn": 8,
+              "endLine": 1,
+              "line": 1,
+              "message": ""local1" is defined but never used in "a.tsx"",
+              "ruleId": "css-modules-kit/no-unused-class-names",
+            },
+          ],
+        },
+      ]
+    `);
+  });
 });
