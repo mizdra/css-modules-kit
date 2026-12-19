@@ -57,7 +57,7 @@ describe('addFile', () => {
     const project = createProject({ project: iff.rootDir });
 
     // Even if the file is added, diagnostics will not change until notified by `addFile`.
-    await writeFile(iff.join('src/a.module.css'), '.a_1 {');
+    await writeFile(iff.join('src/a.module.css'), '@value;');
     expect(formatDiagnostics(project.getDiagnostics(), iff.rootDir)).toMatchInlineSnapshot(`
       [
         {
@@ -73,12 +73,12 @@ describe('addFile', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -174,7 +174,7 @@ describe('updateFile', () => {
     await project.emitDtsFiles();
 
     // Even if the file is updated, diagnostics will not change until notified by `updateFile`.
-    await writeFile(iff.join('src/a.module.css'), '.a_1 {');
+    await writeFile(iff.join('src/a.module.css'), '.a_1 { color: red; } @value;');
     expect(formatDiagnostics(project.getDiagnostics(), iff.rootDir)).toMatchInlineSnapshot(`[]`);
 
     // New syntactic diagnostics are reported
@@ -184,12 +184,12 @@ describe('updateFile', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
-            "column": 1,
+            "column": 22,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -272,7 +272,7 @@ describe('removeFile', () => {
   test('stops reporting the diagnostics of the removed file and emits no .d.ts file for it', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
     });
     const project = createProject({ project: iff.rootDir });
 
@@ -283,12 +283,12 @@ describe('removeFile', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -430,8 +430,8 @@ describe('getDiagnostics', () => {
   test('reports the parse-phase diagnostics of every CSS module', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
-      'src/a.module.css': '.a_1 {',
-      'src/b.module.css': '.a_2 { color }',
+      'src/a.module.css': '@value;',
+      'src/b.module.css': '@value;',
     });
     const project = createProject({ project: iff.rootDir });
     const diagnostics = project.getDiagnostics();
@@ -440,22 +440,22 @@ describe('getDiagnostics', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
         {
           "category": "error",
           "fileName": "<rootDir>/src/b.module.css",
-          "length": 5,
+          "length": 7,
           "start": {
-            "column": 8,
+            "column": 1,
             "line": 1,
           },
-          "text": "Unknown word color",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
@@ -527,7 +527,7 @@ describe('getDiagnostics', () => {
   test('skips the check phase when the config or the parse phase reports an error', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true, "dtsOutDir": 1 } }',
-      'src/a.module.css': '.a_1 {',
+      'src/a.module.css': '@value;',
       'src/b.module.css': `@import './non-existent.module.css';`,
     });
     const project = createProject({ project: iff.rootDir });
@@ -541,12 +541,12 @@ describe('getDiagnostics', () => {
         {
           "category": "error",
           "fileName": "<rootDir>/src/a.module.css",
-          "length": 1,
+          "length": 7,
           "start": {
             "column": 1,
             "line": 1,
           },
-          "text": "Unclosed block",
+          "text": "\`@value\` is a invalid syntax.",
         },
       ]
     `);
