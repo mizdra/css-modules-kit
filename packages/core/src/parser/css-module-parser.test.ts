@@ -391,6 +391,14 @@ describe('parseCSSModule', () => {
     expect(parsed.diagnostics).toStrictEqual([]);
     expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
   });
+  test.each([
+    ['without a CSS syntax error', '.a_1 {}'],
+    ['with a CSS syntax error', '.a_1 {'],
+  ])('ignores a source map annotation in a text %s', (_, rule) => {
+    const parsed = parseCSSModule(`${rule}\n/*# sourceMappingURL=data:text/plain,abc */`, options);
+    expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
+    expect(parsed.diagnostics).toStrictEqual([]);
+  });
   test('collects no token reference from the declarations inside a custom property value', () => {
     const parsed = parseCSSModule('.a_1 { --mixin: { color: red; animation-name: a_2 }; }', options);
     expect(parsed.tokenReferences).toStrictEqual([]);
