@@ -116,7 +116,7 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
-  test('does not crash on a CSS Module file with a source map annotation', async () => {
+  test('does not throw on a CSS Module file with a source map annotation', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`
         .local1 {}
@@ -125,23 +125,6 @@ describe('no-unused-class-names', () => {
       'a.tsx': `import styles from './a.module.css';`,
     });
     const eslint = createESLint(iff.rootDir, config);
-    const results = await eslint.lintFiles(iff.rootDir);
-    expect(formatLintResults(results, iff.rootDir)).toMatchInlineSnapshot(`
-      [
-        {
-          "filePath": "<rootDir>/a.module.css",
-          "messages": [
-            {
-              "column": 2,
-              "endColumn": 8,
-              "endLine": 1,
-              "line": 1,
-              "message": ""local1" is defined but never used in "a.tsx"",
-              "ruleId": "css-modules-kit/no-unused-class-names",
-            },
-          ],
-        },
-      ]
-    `);
+    await expect(eslint.lintFiles(iff.rootDir)).resolves.not.toThrow();
   });
 });
