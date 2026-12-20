@@ -143,7 +143,7 @@ test('converts parse diagnostics into mapper diagnostics', () => {
   `);
 });
 
-test('generates declarations for the tokens that the options enable', () => {
+test('changes the generated text depending on the options', () => {
   const source = dedent`
     @keyframes a_1 {}
     .a_2 { --a_3: red; container-name: a_4; }
