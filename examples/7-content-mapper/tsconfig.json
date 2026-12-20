@@ -13,7 +13,11 @@
   "contentMappers": [
     {
       "package": "@css-modules-kit/content-mapper",
-      "extensions": [".css"]
+      "extensions": [".css"],
+      "options": {
+        "dashedIdents": true,
+        "container": true
+      }
     }
   ]
 }

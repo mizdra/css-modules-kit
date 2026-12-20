@@ -1,7 +1,9 @@
 @value primary: #2864f0;
 
 .a_1 {
+  --a_2: red;
   color: primary;
+  container-name: a_3;
 }
 
 @keyframes fade-in {
