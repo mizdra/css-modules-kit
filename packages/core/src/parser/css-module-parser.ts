@@ -209,8 +209,6 @@ export function parseCSSModule(
   text: string,
   { fileName, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
 ): CSSModule {
-  // `map: false` stops postcss from loading the source map from the `sourceMappingURL` comment.
-  // Otherwise, it throws an error for an unsupported annotation or reads the file it points to.
   let ast: Root;
   try {
     ast = parse(text, { from: fileName, map: false });

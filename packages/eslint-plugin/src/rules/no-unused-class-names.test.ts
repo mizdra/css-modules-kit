@@ -116,7 +116,7 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
-  test('warns unused class names in a CSS Module file with a source map annotation', async () => {
+  test('does not crash on a CSS Module file with a source map annotation', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`
         .local1 {}
