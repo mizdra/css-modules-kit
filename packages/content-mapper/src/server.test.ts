@@ -39,7 +39,7 @@ test('responds to openProject with the diagnostics of invalid options', async ()
     compilerOptions: {},
   });
   expect(result).toStrictEqual({
-    optionDiagnostics: [{ path: ['dashedIdents'], messageText: '`dashedIdents` must be a boolean.', code: 2 }],
+    optionDiagnostics: [{ path: ['dashedIdents'], messageText: '`dashedIdents` must be a boolean.', code: 0 }],
   });
 });
 

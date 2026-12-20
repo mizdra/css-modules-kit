@@ -18,7 +18,7 @@ describe('parseOptions', () => {
   test.each([null, [], 'animation'])('reports the options and uses the default options when options are %j', (raw) => {
     expect(parseOptions(raw)).toStrictEqual({
       options: defaultOptions,
-      diagnostics: [{ path: [], messageText: '`options` must be an object.', code: 1 }],
+      diagnostics: [{ path: [], messageText: '`options` must be an object.', code: 0 }],
     });
   });
 
@@ -26,8 +26,8 @@ describe('parseOptions', () => {
     expect(parseOptions({ animation: 'false', dashedIdents: true, container: 1 })).toStrictEqual({
       options: { animation: true, dashedIdents: true, container: false },
       diagnostics: [
-        { path: ['animation'], messageText: '`animation` must be a boolean.', code: 2 },
-        { path: ['container'], messageText: '`container` must be a boolean.', code: 2 },
+        { path: ['animation'], messageText: '`animation` must be a boolean.', code: 0 },
+        { path: ['container'], messageText: '`container` must be a boolean.', code: 0 },
       ],
     });
   });

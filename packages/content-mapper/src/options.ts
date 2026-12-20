@@ -19,9 +19,8 @@ const BOOLEAN_OPTION_NAMES = [
   'container',
 ] as const satisfies (keyof ContentMapperOptions)[];
 
-// Code 0 is shared by the diagnostics of core (see `transformer.ts`), so the codes here start from 1.
-const OPTIONS_NOT_OBJECT_CODE = 1;
-const OPTION_NOT_BOOLEAN_CODE = 2;
+// Like the diagnostics of core (see `transformer.ts`), the option diagnostics share the code 0.
+const OPTION_DIAGNOSTIC_CODE = 0;
 
 export interface ParseOptionsResult {
   options: ContentMapperOptions;
@@ -37,7 +36,7 @@ export function parseOptions(raw: unknown): ParseOptionsResult {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return {
       options: { ...DEFAULT_OPTIONS },
-      diagnostics: [{ path: [], messageText: '`options` must be an object.', code: OPTIONS_NOT_OBJECT_CODE }],
+      diagnostics: [{ path: [], messageText: '`options` must be an object.', code: OPTION_DIAGNOSTIC_CODE }],
     };
   }
   const options = { ...DEFAULT_OPTIONS };
@@ -48,7 +47,7 @@ export function parseOptions(raw: unknown): ParseOptionsResult {
     if (typeof value === 'boolean') {
       options[name] = value;
     } else {
-      diagnostics.push({ path: [name], messageText: `\`${name}\` must be a boolean.`, code: OPTION_NOT_BOOLEAN_CODE });
+      diagnostics.push({ path: [name], messageText: `\`${name}\` must be a boolean.`, code: OPTION_DIAGNOSTIC_CODE });
     }
   }
   return { options, diagnostics };

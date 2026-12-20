@@ -63,7 +63,7 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
 }
 
 // Core diagnostics have no code of their own, so they all share the code 0.
-// Codes 1 and later are for the diagnostics authored by the mapper itself (see `options.ts`).
+// Codes for each kind of diagnostic will start from 1.
 const CSS_MODULE_DIAGNOSTIC_CODE = 0;
 
 function convertDiagnostics(diagnostics: DiagnosticWithLocation[], content: string): MapperDiagnostic[] {
