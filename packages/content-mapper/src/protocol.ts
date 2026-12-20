@@ -43,9 +43,20 @@ export interface OpenProjectParams {
 
 /**
  * The response to the `openProject` request. `configIdentity` and `watchedFiles` are reserved for
- * mappers that declare `dynamicConfig`. This mapper does not declare it, so it returns an empty object.
+ * mappers that declare `dynamicConfig`. This mapper does not declare it, so it does not return them.
  */
-export type OpenProjectResult = Record<string, never>;
+export interface OpenProjectResult {
+  /** The errors in `options`. The host reports them in the project's configuration file. */
+  optionDiagnostics?: OptionDiagnostic[];
+}
+
+/** An error in the `options` of the mapper's entry. */
+export interface OptionDiagnostic {
+  /** The path to the invalid value, relative to `options`. An empty path points to `options` itself. */
+  path: (string | number)[];
+  messageText: string;
+  code: number;
+}
 
 /** The parameters of the `closeProject` request. */
 export interface CloseProjectParams {

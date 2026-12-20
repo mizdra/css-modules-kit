@@ -73,7 +73,7 @@ To use the language features in VS Code, install the [TypeScript 7](https://mark
 | Syntax                                                             | Status    | Notes                                                                                                                     |
 | ------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Local tokens: class names, IDs, `@value` definitions, `@keyframes` | Supported |                                                                                                                           |
-| Local tokens: container names, `<dashed-ident>`s                   | Planned   | Currently, they are not available on `styles`                                                                             |
+| Local tokens: container names, `<dashed-ident>`s                   | Supported | Enabled by the `container` and `dashedIdents` options                                                                     |
 | Local token reference: `animation-name`, `composes`, `@container`  | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
 | External token reference: `composes: ... from`                     | Planned   | Currently, Go to Definition and Find All References do not work on them                                                   |
 | All token importer: `@import`                                      | Planned   | Currently, tokens are not imported                                                                                        |
@@ -102,7 +102,22 @@ The following features target the syntax that is supported in the table above.
 
 ### Configuration
 
-This package does not read `cmkOptions`. The options will be given as `options` of the `contentMappers` entry in `tsconfig.json`.
+This package does not read `cmkOptions`. Instead, give the options as `options` of the `contentMappers` entry in `tsconfig.json`. Each option has the same meaning and default value as the `cmkOptions` option of the same name. Invalid options are reported in `tsconfig.json`.
+
+```json
+{
+  "contentMappers": [
+    {
+      "package": "@css-modules-kit/content-mapper",
+      "extensions": [".css"],
+      "options": {
+        "dashedIdents": true,
+        "container": true
+      }
+    }
+  ]
+}
+```
 
 | Option                              | Status     | Notes                                              |
 | ----------------------------------- | ---------- | -------------------------------------------------- |
@@ -111,9 +126,9 @@ This package does not read `cmkOptions`. The options will be given as `options` 
 | `cmkOptions.arbitraryExtensions`    | Not needed | No `.d.ts` files are generated                     |
 | `cmkOptions.namedExports`           | Planned    | Currently behaves as `false`                       |
 | `cmkOptions.prioritizeNamedImports` | Planned    | Currently behaves as `false`                       |
-| `cmkOptions.animation`              | Planned    | Currently behaves as `true`                        |
-| `cmkOptions.dashedIdents`           | Planned    | Currently behaves as `false`                       |
-| `cmkOptions.container`              | Planned    | Currently behaves as `false`                       |
+| `cmkOptions.animation`              | Supported  | Given as `options.animation`                       |
+| `cmkOptions.dashedIdents`           | Supported  | Given as `options.dashedIdents`                    |
+| `cmkOptions.container`              | Supported  | Given as `options.container`                       |
 
 ### Features that need LSP middleware
 
