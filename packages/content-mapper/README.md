@@ -102,7 +102,7 @@ The following features target the syntax that is supported in the table above.
 
 ### Configuration
 
-Options are given as `options` of the `contentMappers` entry in `tsconfig.json`. Invalid options are reported as errors in `tsconfig.json`.
+Pass the options as `options` of the `contentMappers` entry in `tsconfig.json`. Invalid options are reported as errors in `tsconfig.json`.
 
 ```json
 {
@@ -126,9 +126,9 @@ Options are given as `options` of the `contentMappers` entry in `tsconfig.json`.
 | `cmkOptions.arbitraryExtensions`    | Not needed | No `.d.ts` files are generated                     |
 | `cmkOptions.namedExports`           | Planned    | Currently behaves as `false`                       |
 | `cmkOptions.prioritizeNamedImports` | Planned    | Currently behaves as `false`                       |
-| `cmkOptions.animation`              | Supported  | Given as `options.animation`                       |
-| `cmkOptions.dashedIdents`           | Supported  | Given as `options.dashedIdents`                    |
-| `cmkOptions.container`              | Supported  | Given as `options.container`                       |
+| `cmkOptions.animation`              | Supported  | Use `options.animation`                            |
+| `cmkOptions.dashedIdents`           | Supported  | Use `options.dashedIdents`                         |
+| `cmkOptions.container`              | Supported  | Use `options.container`                            |
 
 ### Features that need LSP middleware
 
