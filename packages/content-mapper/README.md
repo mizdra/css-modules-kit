@@ -102,7 +102,7 @@ The following features target the syntax that is supported in the table above.
 
 ### Configuration
 
-This package does not read `cmkOptions`. Instead, give the options as `options` of the `contentMappers` entry in `tsconfig.json`. Each option has the same meaning and default value as the `cmkOptions` option of the same name. Invalid options are reported in `tsconfig.json`.
+Options are given as `options` of the `contentMappers` entry in `tsconfig.json`. Invalid options are reported as errors in `tsconfig.json`.
 
 ```json
 {
