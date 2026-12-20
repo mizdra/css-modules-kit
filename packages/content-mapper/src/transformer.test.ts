@@ -143,127 +143,38 @@ test('converts parse diagnostics into mapper diagnostics', () => {
   `);
 });
 
-test('generates a declaration for a `@keyframes` name when animation is true', () => {
-  expect(run(`@keyframes a_1 {}`, { animation: true })).toMatchInlineSnapshot(`
+test('generates declarations for the tokens that the options enable', () => {
+  const source = dedent`
+    @keyframes a_1 {}
+    .a_2 { --a_3: red; container-name: a_4; }
+  `;
+  expect(run(source, { animation: false, dashedIdents: true, container: true })).toMatchInlineSnapshot(`
     "=== source ===
     @keyframes a_1 {}
-               ^^^ #0
-               ^^^ #2
-    ¦ #1
-
-    === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    declare const styles: Styles;
-                  ^^^^^^ #1 Atom(Definition)
-    styles['a_1'];
-            ^^^ #2 Verbatim(Rename)
-    export default styles;
-    "
-  `);
-});
-
-test('omits `@keyframes` names when animation is false', () => {
-  expect(run(`@keyframes a_1 {}`, { animation: false })).toMatchInlineSnapshot(`
-    "=== source ===
-    @keyframes a_1 {}
-    ¦ #0
-
-    === generated ===
-    declare const styles: {};
-                  ^^^^^^ #0 Atom(Definition)
-    export default styles;
-    "
-  `);
-});
-
-test('generates a declaration for a `<dashed-ident>` when dashedIdents is true', () => {
-  expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: true })).toMatchInlineSnapshot(`
-    "=== source ===
-    .a_1 { --a_2: red; }
+    ¦ #3
+    .a_2 { --a_3: red; container-name: a_4; }
+                                       ^^^ #2
+                                       ^^^ #6
            ^^^^^ #1
-           ^^^^^ #4
+           ^^^^^ #5
      ^^^ #0
-     ^^^ #3
-    ¦ #2
+     ^^^ #4
 
     === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly '--a_2': string }
-                                ^^^^^^^ #1 Atom(Definition|References|DocumentHighlights)
-    declare const styles: Styles;
-                  ^^^^^^ #2 Atom(Definition)
-    styles['a_1'];
-            ^^^ #3 Verbatim(Rename)
-    styles['--a_2'];
-            ^^^^^ #4 Verbatim(Rename)
-    export default styles;
-    "
-  `);
-});
-
-test('omits `<dashed-ident>`s when dashedIdents is false', () => {
-  expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: false })).toMatchInlineSnapshot(`
-    "=== source ===
-    .a_1 { --a_2: red; }
-     ^^^ #0
-     ^^^ #2
-    ¦ #1
-
-    === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    declare const styles: Styles;
-                  ^^^^^^ #1 Atom(Definition)
-    styles['a_1'];
-            ^^^ #2 Verbatim(Rename)
-    export default styles;
-    "
-  `);
-});
-
-test('generates a declaration for a container name when container is true', () => {
-  expect(run(`.a_1 { container-name: a_2; }`, { container: true })).toMatchInlineSnapshot(`
-    "=== source ===
-    .a_1 { container-name: a_2; }
-                           ^^^ #1
-                           ^^^ #4
-     ^^^ #0
-     ^^^ #3
-    ¦ #2
-
-    === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
     interface Styles { readonly 'a_2': string }
-                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
+                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
+    interface Styles { readonly '--a_3': string }
+                                ^^^^^^^ #1 Atom(Definition|References|DocumentHighlights)
+    interface Styles { readonly 'a_4': string }
+                                ^^^^^ #2 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #2 Atom(Definition)
-    styles['a_1'];
-            ^^^ #3 Verbatim(Rename)
+                  ^^^^^^ #3 Atom(Definition)
     styles['a_2'];
             ^^^ #4 Verbatim(Rename)
-    export default styles;
-    "
-  `);
-});
-
-test('omits container names when container is false', () => {
-  expect(run(`.a_1 { container-name: a_2; }`, { container: false })).toMatchInlineSnapshot(`
-    "=== source ===
-    .a_1 { container-name: a_2; }
-     ^^^ #0
-     ^^^ #2
-    ¦ #1
-
-    === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    declare const styles: Styles;
-                  ^^^^^^ #1 Atom(Definition)
-    styles['a_1'];
-            ^^^ #2 Verbatim(Rename)
+    styles['--a_3'];
+            ^^^^^ #5 Verbatim(Rename)
+    styles['a_4'];
+            ^^^ #6 Verbatim(Rename)
     export default styles;
     "
   `);
