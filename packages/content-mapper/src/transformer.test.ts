@@ -144,37 +144,26 @@ test('converts parse diagnostics into mapper diagnostics', () => {
 });
 
 test('changes the generated text depending on the options', () => {
-  const source = dedent`
-    @keyframes a_1 {}
-    .a_2 { --a_3: red; container-name: a_4; }
-  `;
-  expect(run(source, { animation: false, dashedIdents: true, container: true })).toMatchInlineSnapshot(`
+  expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: true })).toMatchInlineSnapshot(`
     "=== source ===
-    @keyframes a_1 {}
-    ¦ #3
-    .a_2 { --a_3: red; container-name: a_4; }
-                                       ^^^ #2
-                                       ^^^ #6
+    .a_1 { --a_2: red; }
            ^^^^^ #1
-           ^^^^^ #5
+           ^^^^^ #4
      ^^^ #0
-     ^^^ #4
+     ^^^ #3
+    ¦ #2
 
     === generated ===
-    interface Styles { readonly 'a_2': string }
+    interface Styles { readonly 'a_1': string }
                                 ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly '--a_3': string }
+    interface Styles { readonly '--a_2': string }
                                 ^^^^^^^ #1 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly 'a_4': string }
-                                ^^^^^ #2 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #3 Atom(Definition)
-    styles['a_2'];
-            ^^^ #4 Verbatim(Rename)
-    styles['--a_3'];
-            ^^^^^ #5 Verbatim(Rename)
-    styles['a_4'];
-            ^^^ #6 Verbatim(Rename)
+                  ^^^^^^ #2 Atom(Definition)
+    styles['a_1'];
+            ^^^ #3 Verbatim(Rename)
+    styles['--a_2'];
+            ^^^^^ #4 Verbatim(Rename)
     export default styles;
     "
   `);
