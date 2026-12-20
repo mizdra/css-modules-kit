@@ -386,6 +386,28 @@ describe('parseCSSModule', () => {
       ]
     `);
   });
+  test('reports a diagnostic for an unparsable selector and still collects tokens from other rules', () => {
+    const parsed = parseCSSModule(
+      dedent`
+        .a:hover: {}
+        .b {}
+      `,
+      options,
+    );
+    expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['b']);
+    expect(parsed.diagnostics).toStrictEqual([
+      {
+        category: 'error',
+        file: {
+          fileName: '/test.module.css',
+          text: '.a:hover: {}\n.b {}',
+        },
+        length: 9,
+        start: { line: 1, column: 1, offset: 0 },
+        text: 'Invalid selector: Expected a pseudo-class or pseudo-element.',
+      },
+    ]);
+  });
   test('reports no diagnostic for a CSS syntax error and still collects local tokens', () => {
     const parsed = parseCSSModule('.a_1 {', options);
     expect(parsed.diagnostics).toStrictEqual([]);

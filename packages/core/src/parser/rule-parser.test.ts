@@ -210,6 +210,21 @@ describe('parseRule', () => {
     `);
   });
 
+  test('reports a diagnostic for an unparsable selector', () => {
+    const [rule] = fakeRules(fakeRoot('.a:hover: {}'));
+    expect(parseRule(rule!)).toStrictEqual({
+      localSelectors: [],
+      diagnostics: [
+        {
+          category: 'error',
+          text: 'Invalid selector: Expected a pseudo-class or pseudo-element.',
+          start: { line: 1, column: 1, offset: 0 },
+          length: 9,
+        },
+      ],
+    });
+  });
+
   test('omits class selectors and ID selectors whose name is empty', () => {
     expect(parseRuleSimply('. {}')).toStrictEqual([]);
     expect(parseRuleSimply('# {}')).toStrictEqual([]);
