@@ -102,7 +102,7 @@ The following features target the syntax that is supported in the table above.
 
 ### Configuration
 
-Pass the options as `options` of the `contentMappers` entry in `tsconfig.json`. Invalid options are reported as errors in `tsconfig.json`.
+Pass the options as `options` of the `contentMappers` entry in `tsconfig.json`.
 
 ```json
 {

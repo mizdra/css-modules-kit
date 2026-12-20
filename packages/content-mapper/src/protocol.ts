@@ -41,10 +41,7 @@ export interface OpenProjectParams {
   compilerOptions: Record<string, unknown>;
 }
 
-/**
- * The response to the `openProject` request. `configIdentity` and `watchedFiles` are reserved for
- * mappers that declare `dynamicConfig`. This mapper does not declare it, so it does not return them.
- */
+/** The response to the `openProject` request. */
 export interface OpenProjectResult {
   /** The errors in `options`. The host reports them in the project's configuration file. */
   optionDiagnostics?: OptionDiagnostic[];

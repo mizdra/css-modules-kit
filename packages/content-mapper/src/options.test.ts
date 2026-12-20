@@ -15,14 +15,14 @@ describe('parseOptions', () => {
     });
   });
 
-  test.each([null, [], 'animation'])('reports the options and uses the default options when options are %j', (raw) => {
+  test.each([null, [], 'animation'])('returns a diagnostic and the default options when options are %j', (raw) => {
     expect(parseOptions(raw)).toStrictEqual({
       options: defaultOptions,
       diagnostics: [{ path: [], messageText: '`options` must be an object.', code: 0 }],
     });
   });
 
-  test('reports an option that is not a boolean and uses its default value', () => {
+  test('returns a diagnostic for an option that is not a boolean and uses its default value', () => {
     expect(parseOptions({ animation: 'false', dashedIdents: true, container: 1 })).toStrictEqual({
       options: { animation: true, dashedIdents: true, container: false },
       diagnostics: [
