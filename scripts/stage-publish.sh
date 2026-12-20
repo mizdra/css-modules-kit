@@ -24,4 +24,10 @@ fi
 # `npm stage publish` does not replace the `workspace:*` specifier, so pnpm is used here.
 pnpm stage publish --recursive --no-git-checks "${filters[@]}"
 
+tags_before=$(git tag --list | LC_ALL=C sort)
 vp exec changeset git-tag
+tags_after=$(git tag --list | LC_ALL=C sort)
+
+# dotansimha/changesets-action finds the released packages by the `New tag: <name>@<version>` lines in
+# stdout to create GitHub Releases, but `changeset git-tag` of changesets v3 no longer prints them.
+LC_ALL=C comm -13 <(echo "$tags_before") <(echo "$tags_after") | sed 's/^/New tag: /'
