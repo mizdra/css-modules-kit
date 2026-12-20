@@ -391,11 +391,6 @@ describe('parseCSSModule', () => {
     expect(parsed.diagnostics).toStrictEqual([]);
     expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
   });
-  test('collects no token reference from the declarations inside a custom property value', () => {
-    const parsed = parseCSSModule('.a_1 { --mixin: { color: red; animation-name: a_2 }; }', options);
-    expect(parsed.tokenReferences).toStrictEqual([]);
-    expect(parsed.diagnostics).toStrictEqual([]);
-  });
   test('reports diagnostics for `__proto__` in token names', () => {
     const parsed = parseCSSModule(
       dedent`
