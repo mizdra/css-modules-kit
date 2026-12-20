@@ -122,7 +122,7 @@ test('prints version number', () => {
   expect(cmk.status).toBe(0);
 });
 
-test('reports a diagnostic', async () => {
+test('prints diagnostics with code frames and exits with code 1 when errors are found', async () => {
   const iff = await createIFF({
     'src/a.module.css': `@value;`,
     'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
