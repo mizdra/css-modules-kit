@@ -122,17 +122,17 @@ test('prints version number', () => {
   expect(cmk.status).toBe(0);
 });
 
-test('reports CSS syntax error', async () => {
+test('prints diagnostics with code frames and exits with code 1 when errors are found', async () => {
   const iff = await createIFF({
-    'src/a.module.css': `badword`,
+    'src/a.module.css': `@value;`,
     'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',
   });
   const cmk = spawnSync('node', [binPath, '--pretty'], { cwd: iff.rootDir });
   expect(cmk.status).toBe(1);
   expect(stripVTControlCharacters(cmk.stderr.toString())).toMatchInlineSnapshot(`
-    "src/a.module.css:1:1 - error: Unknown word badword
+    "src/a.module.css:1:1 - error: \`@value\` is a invalid syntax.
 
-    1 badword
+    1 @value;
       ~~~~~~~
 
     "

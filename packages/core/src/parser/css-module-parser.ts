@@ -194,8 +194,6 @@ function createTokenNameDiagnostic(loc: Location, violation: TokenNameViolation)
 
 export interface ParseCSSModuleOptions {
   fileName: string;
-  /** Whether to include syntax errors from diagnostics */
-  includeSyntaxError: boolean;
   animation: boolean;
   dashedIdents: boolean;
   container: boolean;
@@ -203,38 +201,29 @@ export interface ParseCSSModuleOptions {
 }
 /**
  * Parse CSS Module text.
- * If a syntax error is detected in the text, it is re-parsed using `postcss-safe-parser`, and `localTokens` are collected as much as possible.
+ *
+ * CSS syntax errors are not reported. Detecting them is left to the CSS Language Server and bundlers.
+ * Even if the text contains them, tokens are collected as much as possible.
  */
 export function parseCSSModule(
   text: string,
-  { fileName, includeSyntaxError, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
+  { fileName, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
 ): CSSModule {
-  // `as Root` below works around the types of postcss-safe-parser, which declare the return type as
-  // `Document | Root` although it always returns `Root`.
   let ast: Root;
-  const diagnosticFile = { fileName, text };
-  const allDiagnostics: DiagnosticWithLocation[] = [];
-  if (includeSyntaxError) {
-    try {
-      ast = parse(text, { from: fileName });
-    } catch (e) {
-      if (!(e instanceof CssSyntaxError)) throw e;
-      // If syntax error, try to parse with safe parser. While this incurs a cost
-      // due to parsing the file twice, it rarely becomes an issue since files
-      // with syntax errors are usually few in number.
-      ast = safeParser(text, { from: fileName }) as Root;
-      const { line, column, endColumn } = e.input!;
-      allDiagnostics.push({
-        file: diagnosticFile,
-        start: { line, column },
-        length: endColumn !== undefined ? endColumn - column : 1,
-        text: e.reason,
-        category: 'error',
-      });
-    }
-  } else {
+  try {
+    ast = parse(text, { from: fileName });
+  } catch (e) {
+    if (!(e instanceof CssSyntaxError)) throw e;
+    // postcss-safe-parser is used only for texts with syntax errors because it also changes the result for valid CSS.
+    // For example, it splits `--a: { b: c }` into two declarations.
+    // This bug (https://github.com/postcss/postcss-safe-parser/issues/51) is fixed upstream, but the fix is not released yet.
+    // After it is released, postcss-safe-parser can be used for all texts.
+    // `as Root` works around the types of postcss-safe-parser, which declare the return type as
+    // `Document | Root` although it always returns `Root`.
     ast = safeParser(text, { from: fileName }) as Root;
   }
+  const diagnosticFile = { fileName, text };
+  const allDiagnostics: DiagnosticWithLocation[] = [];
 
   const { localTokens, tokenImporters, tokenReferences, diagnostics } = collectTokens(
     ast,

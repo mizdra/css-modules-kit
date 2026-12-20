@@ -16,7 +16,6 @@ export function transformCSS(fileName: string, content: string): TransformOutput
   }
   const cssModule = parseCSSModule(content, {
     fileName,
-    includeSyntaxError: true,
     animation: true,
     dashedIdents: false,
     container: false,

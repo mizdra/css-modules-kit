@@ -7,7 +7,8 @@ import { renderTransformOutput } from './render.js';
 test('renders the mappings and the diagnostics as markers under the source and the generated text', () => {
   const source = dedent`
     .a_1 {}
-    .a_2 {
+    .a_2 {}
+    @value;
   `;
   const text = dedent`
     interface Styles { readonly 'a_1': string }
@@ -28,16 +29,19 @@ test('renders the mappings and the diagnostics as markers under the source and t
       ],
       [text.indexOf('styles'), 6, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition],
     ],
-    diagnostics: [{ messageText: 'Unclosed block', start: source.indexOf('.a_2'), length: 1, code: 0 }],
+    diagnostics: [
+      { messageText: '`@value` is a invalid syntax.', start: source.indexOf('@value'), length: 7, code: 0 },
+    ],
   };
   expect(renderTransformOutput(source, output)).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 {}
      ^^^ #0
     ¦ #2
-    .a_2 {
+    .a_2 {}
      ^^^ #1
-    ^ diag#0
+    @value;
+    ^^^^^^^ diag#0
 
     === generated ===
     interface Styles { readonly 'a_1': string }
@@ -48,6 +52,6 @@ test('renders the mappings and the diagnostics as markers under the source and t
                   ^^^^^^ #2 Atom(Definition)
 
     === diagnostics ===
-    diag#0: Unclosed block"
+    diag#0: \`@value\` is a invalid syntax."
   `);
 });
