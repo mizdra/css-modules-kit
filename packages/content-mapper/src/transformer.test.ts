@@ -1,10 +1,13 @@
 import dedent from 'dedent';
 import { expect, test } from 'vite-plus/test';
+import type { ContentMapperOptions } from './options.js';
 import { renderTransformOutput } from './test/render.js';
 import { transformCSS } from './transformer.js';
 
-function run(source: string): string {
-  return renderTransformOutput(source, transformCSS('/test/a.module.css', source));
+const defaultOptions: ContentMapperOptions = { animation: true, dashedIdents: false, container: false };
+
+function run(source: string, options: Partial<ContentMapperOptions> = {}): string {
+  return renderTransformOutput(source, transformCSS('/test/a.module.css', source, { ...defaultOptions, ...options }));
 }
 
 test('generates an empty styles object when the CSS module has no tokens', () => {
@@ -140,8 +143,34 @@ test('converts parse diagnostics into mapper diagnostics', () => {
   `);
 });
 
+test('changes the generated text depending on the options', () => {
+  expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: true })).toMatchInlineSnapshot(`
+    "=== source ===
+    .a_1 { --a_2: red; }
+           ^^^^^ #1
+           ^^^^^ #4
+     ^^^ #0
+     ^^^ #3
+    ¦ #2
+
+    === generated ===
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
+    interface Styles { readonly '--a_2': string }
+                                ^^^^^^^ #1 Atom(Definition|References|DocumentHighlights)
+    declare const styles: Styles;
+                  ^^^^^^ #2 Atom(Definition)
+    styles['a_1'];
+            ^^^ #3 Verbatim(Rename)
+    styles['--a_2'];
+            ^^^^^ #4 Verbatim(Rename)
+    export default styles;
+    "
+  `);
+});
+
 test('generates an empty module for a non-module CSS file', () => {
-  expect(transformCSS('/test/global.css', `* { margin: 0; }`)).toStrictEqual({
+  expect(transformCSS('/test/global.css', `* { margin: 0; }`, defaultOptions)).toStrictEqual({
     text: 'export {};\n',
     mappings: [],
     diagnostics: [],

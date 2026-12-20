@@ -1,6 +1,7 @@
 import type { DiagnosticWithLocation, Token } from '@css-modules-kit/core';
 import { isCSSModuleFile, parseCSSModule, validateTokenName } from '@css-modules-kit/core';
 import { SpanMapFeature, SpanMapKind } from 'typescript/ast';
+import type { ContentMapperOptions } from './options.js';
 import type { MapperDiagnostic, SpanMapping } from './protocol.js';
 
 export interface TransformOutput {
@@ -10,17 +11,11 @@ export interface TransformOutput {
 }
 
 /** Transforms a CSS file into TypeScript text for the content mapper protocol. */
-export function transformCSS(fileName: string, content: string): TransformOutput {
+export function transformCSS(fileName: string, content: string, options: ContentMapperOptions): TransformOutput {
   if (!isCSSModuleFile(fileName)) {
     return { text: 'export {};\n', mappings: [], diagnostics: [] };
   }
-  const cssModule = parseCSSModule(content, {
-    fileName,
-    animation: true,
-    dashedIdents: false,
-    container: false,
-    namedExports: false,
-  });
+  const cssModule = parseCSSModule(content, { fileName, ...options, namedExports: false });
   const tokens = cssModule.localTokens.filter(
     (token) => validateTokenName(token.name, { namedExports: false }) === undefined,
   );
