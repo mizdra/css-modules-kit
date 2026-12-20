@@ -1,5 +1,35 @@
 # @css-modules-kit/core
 
+## 2.0.0
+
+### Major Changes
+
+- [#485](https://github.com/mizdra/css-modules-kit/pull/485) [`05f2b00`](https://github.com/mizdra/css-modules-kit/commit/05f2b00211259ab1358af7418f5eb21bbfcf25c9) - Require Node.js >=22.22.0.
+
+- [#495](https://github.com/mizdra/css-modules-kit/pull/495) [`96e502c`](https://github.com/mizdra/css-modules-kit/commit/96e502c809186b359f6ea0fddbb93033a00de9b3) - feat(core, codegen, content-mapper)!: stop reporting CSS syntax errors
+
+  CSS syntax errors such as an unclosed block are no longer reported.
+
+  Until now, whether they were reported depended on the tool. codegen and content-mapper reported them, but ts-plugin did not, because the CSS Language Server of your editor already reports them and the same error would appear twice. Now all the tools behave like ts-plugin: they report only the errors specific to CSS Modules, and leave detecting CSS syntax errors to bundlers and to the CSS Language Server of your editor.
+
+  If you rely on `cmk` to detect them in CI, run the build of your bundler or a linter such as Stylelint in CI instead.
+
+### Minor Changes
+
+- [#489](https://github.com/mizdra/css-modules-kit/pull/489) [`4430842`](https://github.com/mizdra/css-modules-kit/commit/4430842bc749b2abbc8f46a51f88b0a23cc2a97b) - feat: support ID selectors (e.g. `#foo`) as tokens
+
+### Patch Changes
+
+- [#495](https://github.com/mizdra/css-modules-kit/pull/495) [`96e502c`](https://github.com/mizdra/css-modules-kit/commit/96e502c809186b359f6ea0fddbb93033a00de9b3) - fix(core, ts-plugin, vscode): fix false errors and extra tokens caused by custom property values that contain declarations (e.g. `--a: { animation-name: b }`) in files without CSS syntax errors
+
+- [#491](https://github.com/mizdra/css-modules-kit/pull/491) [`321ca9a`](https://github.com/mizdra/css-modules-kit/commit/321ca9a0b5321f2e7352a9bb7fce0393c547cdfe) - fix: fix the wrong locations of class names and IDs after a comment in a selector, and on the second and later lines of a selector in an indented rule
+
+- [#490](https://github.com/mizdra/css-modules-kit/pull/490) [`61c1930`](https://github.com/mizdra/css-modules-kit/commit/61c1930ca0becef809413617c0ad45c5641baa75) - fix: stop generating tokens from class selectors and ID selectors whose name is empty (e.g. `. {}`)
+
+- [#496](https://github.com/mizdra/css-modules-kit/pull/496) [`9072e68`](https://github.com/mizdra/css-modules-kit/commit/9072e68cdcf228ce9e1447bf73593e96b4a5d1e8) - fix(core, ts-plugin, codegen, content-mapper, eslint-plugin, vscode): fix crashes caused by `sourceMappingURL` comments (e.g. `/*# sourceMappingURL=data:text/plain,abc */`) by no longer loading source maps from them
+
+- [#492](https://github.com/mizdra/css-modules-kit/pull/492) [`f5aefc0`](https://github.com/mizdra/css-modules-kit/commit/f5aefc0aa58d183ac5f1b7233be96f0636907ef1) - deps: update dependencies
+
 ## 1.4.2
 
 ### Patch Changes

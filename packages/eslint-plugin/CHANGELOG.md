@@ -1,5 +1,21 @@
 # @css-modules-kit/eslint-plugin
 
+## 2.0.0
+
+### Major Changes
+
+- [#485](https://github.com/mizdra/css-modules-kit/pull/485) [`05f2b00`](https://github.com/mizdra/css-modules-kit/commit/05f2b00211259ab1358af7418f5eb21bbfcf25c9) - Require Node.js >=22.22.0.
+
+### Patch Changes
+
+- [#491](https://github.com/mizdra/css-modules-kit/pull/491) [`321ca9a`](https://github.com/mizdra/css-modules-kit/commit/321ca9a0b5321f2e7352a9bb7fce0393c547cdfe) - fix: fix the wrong locations of class names and IDs after a comment in a selector, and on the second and later lines of a selector in an indented rule
+
+- [#496](https://github.com/mizdra/css-modules-kit/pull/496) [`9072e68`](https://github.com/mizdra/css-modules-kit/commit/9072e68cdcf228ce9e1447bf73593e96b4a5d1e8) - fix(core, ts-plugin, codegen, content-mapper, eslint-plugin, vscode): fix crashes caused by `sourceMappingURL` comments (e.g. `/*# sourceMappingURL=data:text/plain,abc */`) by no longer loading source maps from them
+
+- [#492](https://github.com/mizdra/css-modules-kit/pull/492) [`f5aefc0`](https://github.com/mizdra/css-modules-kit/commit/f5aefc0aa58d183ac5f1b7233be96f0636907ef1) - deps: update dependencies
+- Updated dependencies [[`96e502c`](https://github.com/mizdra/css-modules-kit/commit/96e502c809186b359f6ea0fddbb93033a00de9b3), [`321ca9a`](https://github.com/mizdra/css-modules-kit/commit/321ca9a0b5321f2e7352a9bb7fce0393c547cdfe), [`05f2b00`](https://github.com/mizdra/css-modules-kit/commit/05f2b00211259ab1358af7418f5eb21bbfcf25c9), [`61c1930`](https://github.com/mizdra/css-modules-kit/commit/61c1930ca0becef809413617c0ad45c5641baa75), [`9072e68`](https://github.com/mizdra/css-modules-kit/commit/9072e68cdcf228ce9e1447bf73593e96b4a5d1e8), [`96e502c`](https://github.com/mizdra/css-modules-kit/commit/96e502c809186b359f6ea0fddbb93033a00de9b3), [`4430842`](https://github.com/mizdra/css-modules-kit/commit/4430842bc749b2abbc8f46a51f88b0a23cc2a97b), [`f5aefc0`](https://github.com/mizdra/css-modules-kit/commit/f5aefc0aa58d183ac5f1b7233be96f0636907ef1)]:
+  - @css-modules-kit/core@2.0.0
+
 ## 1.4.2
 
 ### Patch Changes
