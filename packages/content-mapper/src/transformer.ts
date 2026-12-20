@@ -26,6 +26,14 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
   let text = '';
   const mappings: SpanMapping[] = [];
 
+  text += 'declare const ';
+  // Generates a mapping so that Go to Definition on `styles` in `import styles from '...'`
+  // jumps to the start of the CSS file.
+  mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
+  text += `styles: ${tokens.length > 0 ? 'Styles' : '{}'};\n`;
+
+  // The statements are emitted in the order of the source, so that the statements from the same line of the
+  // source are contiguous in the generated text.
   for (const { name, loc } of tokens) {
     text += 'interface Styles { readonly ';
     // The span includes the quotes because go-to-definition works only when the quotes are mapped as well.
@@ -39,14 +47,7 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
       SpanMapFeature.Definition | SpanMapFeature.References | SpanMapFeature.DocumentHighlights,
     ]);
     text += `'${name}': string }\n`;
-  }
-  text += 'declare const ';
-  // Generates a mapping so that Go to Definition on `styles` in `import styles from '...'`
-  // jumps to the start of the CSS file.
-  mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
-  text += `styles: ${tokens.length > 0 ? 'Styles' : '{}'};\n`;
-  // A reference to each token, which exists only to provide a Verbatim mapping that writes rename edits back.
-  for (const { name, loc } of tokens) {
+    // A reference to the token, which exists only to provide a Verbatim mapping that writes rename edits back.
     text += "styles['";
     mappings.push([
       text.length,
