@@ -32,7 +32,9 @@ export const noUnusedClassNames: Rule.RuleModule = {
     // The cast works around the types of postcss-safe-parser, which declare the return type as `Document | Root`
     // although it always returns `Root`. `Root` is taken from `findUsedTokenNames` because postcss is not a
     // dependency of this package.
-    const root = safeParser(context.sourceCode.text, { from: fileName }) as Parameters<typeof findUsedTokenNames>[1];
+    const root = safeParser(context.sourceCode.text, { from: fileName, map: false }) as Parameters<
+      typeof findUsedTokenNames
+    >[1];
     const usedTokenNames = findUsedTokenNames(componentFile.text, root);
 
     root.walkRules((rule) => {

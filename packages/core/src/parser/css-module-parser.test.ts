@@ -391,6 +391,14 @@ describe('parseCSSModule', () => {
     expect(parsed.diagnostics).toStrictEqual([]);
     expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
   });
+  test.each([
+    ['without a CSS syntax error', '.a_1 {}'],
+    ['with a CSS syntax error', '.a_1 {'],
+  ])('ignores a source map annotation in a text %s', (_, rule) => {
+    const parsed = parseCSSModule(`${rule}\n/*# sourceMappingURL=data:text/plain,abc */`, options);
+    expect(parsed.localTokens.map((token) => token.name)).toStrictEqual(['a_1']);
+    expect(parsed.diagnostics).toStrictEqual([]);
+  });
   test('reports diagnostics for `__proto__` in token names', () => {
     const parsed = parseCSSModule(
       dedent`

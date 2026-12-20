@@ -116,4 +116,15 @@ describe('no-unused-class-names', () => {
       ]
     `);
   });
+  test('does not throw on a CSS Module file with a source map annotation', async () => {
+    const iff = await createIFF({
+      'a.module.css': dedent`
+        .local1 {}
+        /*# sourceMappingURL=data:text/plain,abc */
+      `,
+      'a.tsx': `import styles from './a.module.css';`,
+    });
+    const eslint = createESLint(iff.rootDir, config);
+    await expect(eslint.lintFiles(iff.rootDir)).resolves.not.toThrow();
+  });
 });

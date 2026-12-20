@@ -211,7 +211,7 @@ export function parseCSSModule(
 ): CSSModule {
   let ast: Root;
   try {
-    ast = parse(text, { from: fileName });
+    ast = parse(text, { from: fileName, map: false });
   } catch (e) {
     if (!(e instanceof CssSyntaxError)) throw e;
     // postcss-safe-parser is used only for texts with syntax errors because it also changes the result for valid CSS.
@@ -220,7 +220,7 @@ export function parseCSSModule(
     // After it is released, postcss-safe-parser can be used for all texts.
     // `as Root` works around the types of postcss-safe-parser, which declare the return type as
     // `Document | Root` although it always returns `Root`.
-    ast = safeParser(text, { from: fileName }) as Root;
+    ast = safeParser(text, { from: fileName, map: false }) as Root;
   }
   const diagnosticFile = { fileName, text };
   const allDiagnostics: DiagnosticWithLocation[] = [];
