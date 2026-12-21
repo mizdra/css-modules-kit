@@ -33,29 +33,29 @@ test('generates a declaration for each occurrence of a local token', () => {
   expect(run(source)).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 { color: red; }
-     ^^^ #0
-     ^^^ #4
-    ¦ #3
-    .a_2 { color: red; }
      ^^^ #1
-     ^^^ #5
-    .a_2 { color: red; }
      ^^^ #2
+    ¦ #0
+    .a_2 { color: red; }
+     ^^^ #3
+     ^^^ #4
+    .a_2 { color: red; }
+     ^^^ #5
      ^^^ #6
 
     === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly 'a_2': string }
-                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly 'a_2': string }
-                                ^^^^^ #2 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #3 Atom(Definition)
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     styles['a_1'];
-            ^^^ #4 Verbatim(Rename)
+            ^^^ #2 Verbatim(Rename)
+    interface Styles { readonly 'a_2': string }
+                                ^^^^^ #3 Atom(Definition|References|DocumentHighlights)
     styles['a_2'];
-            ^^^ #5 Verbatim(Rename)
+            ^^^ #4 Verbatim(Rename)
+    interface Styles { readonly 'a_2': string }
+                                ^^^^^ #5 Atom(Definition|References|DocumentHighlights)
     styles['a_2'];
             ^^^ #6 Verbatim(Rename)
     export default styles;
@@ -75,20 +75,20 @@ test('omits token importers and token references', () => {
   expect(run(source)).toMatchInlineSnapshot(`
     "=== source ===
     @import './b.module.css';
-    ¦ #1
+    ¦ #0
     @value b_1 from './b.module.css';
     .a_1 {
-     ^^^ #0
+     ^^^ #1
      ^^^ #2
       composes: a_2;
       composes: b_2 from './b.module.css';
     }
 
     === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #1 Atom(Definition)
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     styles['a_1'];
             ^^^ #2 Verbatim(Rename)
     export default styles;
@@ -122,17 +122,17 @@ test('converts parse diagnostics into mapper diagnostics', () => {
   expect(run(source)).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 { color: red; }
-     ^^^ #0
+     ^^^ #1
      ^^^ #2
-    ¦ #1
+    ¦ #0
     @value;
     ^^^^^^^ diag#0
 
     === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #1 Atom(Definition)
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     styles['a_1'];
             ^^^ #2 Verbatim(Rename)
     export default styles;
@@ -147,21 +147,21 @@ test('changes the generated text depending on the options', () => {
   expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: true })).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 { --a_2: red; }
-           ^^^^^ #1
+           ^^^^^ #3
            ^^^^^ #4
-     ^^^ #0
-     ^^^ #3
-    ¦ #2
+     ^^^ #1
+     ^^^ #2
+    ¦ #0
 
     === generated ===
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #0 Atom(Definition|References|DocumentHighlights)
-    interface Styles { readonly '--a_2': string }
-                                ^^^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     declare const styles: Styles;
-                  ^^^^^^ #2 Atom(Definition)
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
     styles['a_1'];
-            ^^^ #3 Verbatim(Rename)
+            ^^^ #2 Verbatim(Rename)
+    interface Styles { readonly '--a_2': string }
+                                ^^^^^^^ #3 Atom(Definition|References|DocumentHighlights)
     styles['--a_2'];
             ^^^^^ #4 Verbatim(Rename)
     export default styles;
