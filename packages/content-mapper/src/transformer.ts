@@ -32,8 +32,6 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
   mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
   text += `styles: ${tokens.length > 0 ? 'Styles' : '{}'};\n`;
 
-  // The statements are emitted in the order of the source, so that the statements from the same line of the
-  // source are contiguous in the generated text.
   for (const { name, loc } of tokens) {
     text += 'interface Styles { readonly ';
     // The span includes the quotes because go-to-definition works only when the quotes are mapped as well.
