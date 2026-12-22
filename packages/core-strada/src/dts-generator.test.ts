@@ -483,6 +483,24 @@ describe('generates code for external token references when forTsPlugin is true'
   });
 });
 
+test('does not generate code for token references with invalid names', async () => {
+  const source = `.a_1 { animation-name: __proto__; composes: __proto__ from './b.module.css'; }`;
+  expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+    "=== source ===
+    .a_1 { animation-name: __proto__; composes: __proto__ from './b.module.css'; }
+     ^^^ mapping[0]
+
+    === generated ===
+    // @ts-nocheck
+    declare const styles = {
+      'a_1': '' as string,
+       ^^^ mapping[0]
+    } as const;
+    export default styles;
+    "
+  `);
+});
+
 test('does not generate code for external token references with a URL specifier', async () => {
   const source = `.a_1 { composes: b_1 from 'https://example.com/b.module.css'; }`;
   expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
@@ -504,49 +522,49 @@ test('does not generate code for external token references with a URL specifier'
 describe('does not generate code for token references when forTsPlugin is false', () => {
   const source = dedent`
     @keyframes a_1 {}
-    .a_2 { animation-name: a_1; }
+    .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
   `;
   test('default export', async () => {
     expect(await run(source, defaultExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	 ^^^ mapping[1]
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
+       ^^^ mapping[1]
 
-    	=== generated ===
-    	// @ts-nocheck
-    	declare const styles = {
-    	  'a_1': '' as string,
-    	   ^^^ mapping[0]
-    	  'a_2': '' as string,
-    	   ^^^ mapping[1]
-    	} as const;
-    	export default styles;
-    	"
+      === generated ===
+      // @ts-nocheck
+      declare const styles = {
+        'a_1': '' as string,
+         ^^^ mapping[0]
+        'a_2': '' as string,
+         ^^^ mapping[1]
+      } as const;
+      export default styles;
+      "
     `);
   });
   test('named export', async () => {
     expect(await run(source, namedExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	 ^^^ mapping[1]
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
+       ^^^ mapping[1]
 
-    	=== generated ===
-    	// @ts-nocheck
-    	var _token_0: string;
-    	    ^^^^^^^^ mapping[0]
-    	export { _token_0 as 'a_1' };
-    	                     ^^^^^ linkedCodeMapping[0]
-    	         ^^^^^^^^ linkedCodeMapping[0]
-    	var _token_1: string;
-    	    ^^^^^^^^ mapping[1]
-    	export { _token_1 as 'a_2' };
-    	                     ^^^^^ linkedCodeMapping[1]
-    	         ^^^^^^^^ linkedCodeMapping[1]
-    	"
+      === generated ===
+      // @ts-nocheck
+      var _token_0: string;
+          ^^^^^^^^ mapping[0]
+      export { _token_0 as 'a_1' };
+                           ^^^^^ linkedCodeMapping[0]
+               ^^^^^^^^ linkedCodeMapping[0]
+      var _token_1: string;
+          ^^^^^^^^ mapping[1]
+      export { _token_1 as 'a_2' };
+                           ^^^^^ linkedCodeMapping[1]
+               ^^^^^^^^ linkedCodeMapping[1]
+      "
     `);
   });
 });
