@@ -6,6 +6,13 @@ A toolkit for making CSS Modules useful.
   <img alt="Logo" width="256" height="256" src="./docs/logo.png" />
 </p>
 
+> [!IMPORTANT]
+> **🎉 CSS Modules Kit now supports TypeScript 7! (experimental)**
+>
+> The new [`@css-modules-kit/content-mapper`](./packages/content-mapper/README.md) brings Go to Definition, Find All References, Rename Symbol, and type-checking with `tsc` to TypeScript 7.1 or later. It is built on content mappers, a new TypeScript 7 feature, and no `.d.ts` files are needed.
+>
+> **[Get Started with TypeScript 7 →](./docs/get-started-ts7.md)** | [Support Status](./packages/content-mapper/README.md#support-status)
+
 ## Intro
 
 By default, CSS Modules have limited language features in editors. For example:
@@ -16,13 +23,14 @@ By default, CSS Modules have limited language features in editors. For example:
 
 It has been difficult to solve these issues because the TypeScript Language Server (tsserver) does not load CSS files. TSServer does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
 
-CSS Modules Kit solves this problem by using the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/). They extend tsserver to load `*.module.css` files. As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors.
+CSS Modules Kit solves this problem by using the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/). They extend tsserver to load `*.module.css` files. As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors. On TypeScript 7, it uses a [content mapper](./packages/content-mapper/README.md#what-is-a-content-mapper) instead.
 
 In addition, CSS Modules Kit provides various tools for CSS Modules (e.g., codegen, linter-plugin). CSS Modules Kit provides you everything you need. It saves you from the hassle of combining multiple third-party tools.
 
 ## Get Started
 
-See [docs/get-started.md](./docs/get-started.md). If you use TypeScript 7, see [docs/get-started-ts7.md](./docs/get-started-ts7.md) (experimental).
+- TypeScript 7.1 or later: [docs/get-started-ts7.md](./docs/get-started-ts7.md) (experimental)
+- TypeScript 6 or earlier: [docs/get-started.md](./docs/get-started.md)
 
 ## Playground
 
@@ -39,6 +47,8 @@ See [docs/get-started.md](./docs/get-started.md). If you use TypeScript 7, see [
 - [`@css-modules-kit/content-mapper`](./packages/content-mapper/README.md) (experimental)
 
 ## Supported Language Features
+
+On TypeScript 7, only a part of these features is available. See [Support Status](./packages/content-mapper/README.md#support-status) for details.
 
 <details>
 <summary>Go to Definition</summary>
