@@ -131,6 +131,8 @@ https://github.com/user-attachments/assets/3502150a-985d-45f3-9912-bbc183e41c03
 
 css-modules-kit uses `tsconfig.json` as its configuration file. This configuration only affects the ts-plugin and codegen.
 
+On TypeScript 7, content-mapper does not read `cmkOptions`. Use `options` of the `contentMappers` entry in `tsconfig.json` instead. See [the README of content-mapper](./packages/content-mapper/README.md#configuration) for the available options.
+
 ### `cmkOptions.enabled`
 
 Type: `boolean`, Default: `false`
