@@ -1,4 +1,4 @@
-import type { DiagnosticWithLocation, Token } from '@css-modules-kit/core';
+import type { DiagnosticWithLocation, LocalTokenReference, Token } from '@css-modules-kit/core';
 import { isCSSModuleFile, parseCSSModule, validateTokenName } from '@css-modules-kit/core';
 import { SpanMapFeature, SpanMapKind } from 'typescript/ast';
 import type { ContentMapperOptions } from './options.js';
@@ -16,13 +16,30 @@ export function transformCSS(fileName: string, content: string, options: Content
     return { text: 'export {};\n', mappings: [], diagnostics: [] };
   }
   const cssModule = parseCSSModule(content, { fileName, ...options, namedExports: false });
-  const tokens = cssModule.localTokens.filter(
-    (token) => validateTokenName(token.name, { namedExports: false }) === undefined,
+  const localTokens = cssModule.localTokens.filter((token) => isValidTokenName(token.name));
+  const localTokenReferences = cssModule.tokenReferences.filter(
+    (reference): reference is LocalTokenReference => reference.type === 'local' && isValidTokenName(reference.name),
   );
-  return { ...generateText(tokens), diagnostics: convertDiagnostics(cssModule.diagnostics, content) };
+  return {
+    ...generateText(localTokens, localTokenReferences),
+    diagnostics: convertDiagnostics(cssModule.diagnostics, content),
+  };
 }
 
-function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings'> {
+function isValidTokenName(name: string): boolean {
+  return validateTokenName(name, { namedExports: false }) === undefined;
+}
+
+type Statement = { type: 'token'; token: Token } | { type: 'localTokenReference'; reference: LocalTokenReference };
+
+function getStatementOffset(statement: Statement): number {
+  return statement.type === 'token' ? statement.token.loc.start.offset : statement.reference.loc.start.offset;
+}
+
+function generateText(
+  localTokens: Token[],
+  localTokenReferences: LocalTokenReference[],
+): Pick<TransformOutput, 'text' | 'mappings'> {
   let text = '';
   const mappings: SpanMapping[] = [];
 
@@ -30,9 +47,9 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
   // Generates a mapping so that Go to Definition on `styles` in `import styles from '...'`
   // jumps to the start of the CSS file.
   mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
-  text += `styles: ${tokens.length > 0 ? 'Styles' : '{}'};\n`;
+  text += `styles: ${localTokens.length > 0 ? 'Styles' : '{}'};\n`;
 
-  for (const { name, loc } of tokens) {
+  function appendLocalToken({ name, loc }: Token): void {
     text += 'interface Styles { readonly ';
     // The span includes the quotes because go-to-definition works only when the quotes are mapped as well.
     // Rename is not enabled because TypeScript writes rename edits back only through a Verbatim span.
@@ -56,6 +73,39 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
       SpanMapFeature.Rename,
     ]);
     text += `${name}'];\n`;
+  }
+
+  function appendLocalTokenReference({ name, loc }: LocalTokenReference): void {
+    // `styles['unknownToken']` is reported by TypeScript as TS7053. It is not reported when `noImplicitAny` is
+    // `false`, but this is acceptable because few projects set it to `false`.
+    //
+    // TypeScript reports TS7053 on the whole element access. Therefore, we add zero-width spans at both ends of the
+    // element access to map TS7053 to the position of the token reference in the CSS.
+    mappings.push([text.length, 0, loc.start.offset, 0, SpanMapKind.Atom, SpanMapFeature.None]);
+    text += "styles['";
+    mappings.push([
+      text.length,
+      name.length,
+      loc.start.offset,
+      name.length,
+      SpanMapKind.Verbatim,
+      SpanMapFeature.Definition | SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename,
+    ]);
+    text += `${name}']`;
+    mappings.push([text.length, 0, loc.end.offset, 0, SpanMapKind.Atom, SpanMapFeature.None]);
+    text += ';\n';
+  }
+
+  const statements: Statement[] = [
+    ...localTokens.map((token): Statement => ({ type: 'token', token })),
+    ...localTokenReferences.map((reference): Statement => ({ type: 'localTokenReference', reference })),
+  ].toSorted((a, b) => getStatementOffset(a) - getStatementOffset(b));
+  for (const statement of statements) {
+    if (statement.type === 'token') {
+      appendLocalToken(statement.token);
+    } else {
+      appendLocalTokenReference(statement.reference);
+    }
   }
   text += 'export default styles;\n';
   return { text, mappings };

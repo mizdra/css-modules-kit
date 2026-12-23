@@ -11,3 +11,15 @@
     opacity: 0;
   }
 }
+
+.a_4 {
+  composes: a_1;
+  color: var(--a_2);
+  animation-name: fade-in;
+}
+
+@container a_3 (width > 0) {
+  .a_4 {
+    color: red;
+  }
+}

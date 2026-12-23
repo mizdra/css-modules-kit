@@ -78,3 +78,18 @@ test('returns the head of the imported file from the styles binding and the spec
     expect.soft(definitions, name).toStrictEqual(expected);
   }
 });
+
+test('returns the token definition from a local token reference', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'a.module.css': dedent`
+      .a_1 { color: red; }
+      .a_2 { composes: a_1; }
+    `,
+  });
+  await client.sendDidOpen([iff.paths['a.module.css']]);
+
+  const definitions = await client.sendDefinition(getFileLocation('a.module.css', 'a_1', 1));
+
+  expect(definitions).toStrictEqual([getFileSpan('a.module.css', 'a_1', { index: 0 })]);
+});

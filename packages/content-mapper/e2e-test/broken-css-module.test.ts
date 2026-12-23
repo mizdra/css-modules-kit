@@ -24,3 +24,16 @@ test('returns the token definition even when the file contains invalid syntax el
 
   expect(definitions).toStrictEqual([getFileSpan('a.module.css', 'a_1')]);
 });
+
+test('returns success responses even when a token does not exist', async () => {
+  const { iff, getFileLocation } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'a.module.css': `.a_1 { composes: a_2; }`,
+  });
+  await client.sendDidOpen([iff.paths['a.module.css']]);
+
+  const origin = getFileLocation('a.module.css', 'a_2');
+  await expect.soft(client.sendDefinition(origin)).resolves.toBeDefined();
+  await expect.soft(client.sendReferences(origin)).resolves.toBeDefined();
+  await expect.soft(client.sendRename(origin)).resolves.toBeDefined();
+});

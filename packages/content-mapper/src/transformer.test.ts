@@ -63,39 +63,6 @@ test('generates code for local tokens', () => {
   `);
 });
 
-test('does not generate code for token importers and token references', () => {
-  const source = dedent`
-    @import './b.module.css';
-    @value b_1 from './b.module.css';
-    .a_1 {
-      composes: a_2;
-      composes: b_2 from './b.module.css';
-    }
-  `;
-  expect(run(source)).toMatchInlineSnapshot(`
-    "=== source ===
-    @import './b.module.css';
-    ¦ #0
-    @value b_1 from './b.module.css';
-    .a_1 {
-     ^^^ #1
-     ^^^ #2
-      composes: a_2;
-      composes: b_2 from './b.module.css';
-    }
-
-    === generated ===
-    declare const styles: Styles;
-                  ^^^^^^ #0 Atom(Definition)
-    interface Styles { readonly 'a_1': string }
-                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
-    styles['a_1'];
-            ^^^ #2 Verbatim(Rename)
-    export default styles;
-    "
-  `);
-});
-
 test('does not generate code for tokens with invalid names', () => {
   expect(run(`.__proto__ { color: red; }`)).toMatchInlineSnapshot(`
     "=== source ===
@@ -111,6 +78,79 @@ test('does not generate code for tokens with invalid names', () => {
 
     === diagnostics ===
     diag#0: \`__proto__\` is not allowed as names."
+  `);
+});
+
+test('generates code for local token references', () => {
+  const source = dedent`
+    @keyframes a_1 {}
+    .a_2 { animation-name: a_1; }
+    .a_2 { animation-name: a_1; }
+  `;
+  expect(run(source)).toMatchInlineSnapshot(`
+    "=== source ===
+    @keyframes a_1 {}
+               ^^^ #1
+               ^^^ #2
+    ¦ #0
+    .a_2 { animation-name: a_1; }
+                              ¦ #7
+                           ¦ #5
+                           ^^^ #6
+     ^^^ #3
+     ^^^ #4
+    .a_2 { animation-name: a_1; }
+                              ¦ #12
+                           ¦ #10
+                           ^^^ #11
+     ^^^ #8
+     ^^^ #9
+
+    === generated ===
+    declare const styles: Styles;
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
+    styles['a_1'];
+            ^^^ #2 Verbatim(Rename)
+    interface Styles { readonly 'a_2': string }
+                                ^^^^^ #3 Atom(Definition|References|DocumentHighlights)
+    styles['a_2'];
+            ^^^ #4 Verbatim(Rename)
+    styles['a_1'];
+                 ¦ #7 Atom()
+            ^^^ #6 Verbatim(Definition|References|DocumentHighlights|Rename)
+    ¦ #5 Atom()
+    interface Styles { readonly 'a_2': string }
+                                ^^^^^ #8 Atom(Definition|References|DocumentHighlights)
+    styles['a_2'];
+            ^^^ #9 Verbatim(Rename)
+    styles['a_1'];
+                 ¦ #12 Atom()
+            ^^^ #11 Verbatim(Definition|References|DocumentHighlights|Rename)
+    ¦ #10 Atom()
+    export default styles;
+    "
+  `);
+});
+
+test('does not generate code for token references with invalid names', () => {
+  expect(run(`.a_1 { animation-name: __proto__; }`)).toMatchInlineSnapshot(`
+    "=== source ===
+    .a_1 { animation-name: __proto__; }
+     ^^^ #1
+     ^^^ #2
+    ¦ #0
+
+    === generated ===
+    declare const styles: Styles;
+                  ^^^^^^ #0 Atom(Definition)
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #1 Atom(Definition|References|DocumentHighlights)
+    styles['a_1'];
+            ^^^ #2 Verbatim(Rename)
+    export default styles;
+    "
   `);
 });
 
