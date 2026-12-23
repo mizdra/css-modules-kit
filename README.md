@@ -23,7 +23,12 @@ By default, CSS Modules have limited language features in editors. For example:
 
 It has been difficult to solve these issues because the TypeScript Language Server (tsserver) does not load CSS files. TSServer does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
 
-CSS Modules Kit solves this problem by using the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/). They extend tsserver to load `*.module.css` files. As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors. On TypeScript 7, it uses a [content mapper](./packages/content-mapper/README.md#what-is-a-content-mapper) instead.
+CSS Modules Kit solves this problem by making TypeScript load `*.module.css` files. The approach depends on the version of TypeScript:
+
+- TypeScript 7.1 or later: Uses a [content mapper](./packages/content-mapper/README.md#what-is-a-content-mapper).
+- TypeScript 6 or earlier: Uses the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/).
+
+As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors.
 
 In addition, CSS Modules Kit provides various tools for CSS Modules (e.g., codegen, linter-plugin). CSS Modules Kit provides you everything you need. It saves you from the hassle of combining multiple third-party tools.
 
