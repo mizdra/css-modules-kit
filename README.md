@@ -21,7 +21,7 @@ By default, CSS Modules have limited language features in editors. For example:
 - Renaming `styles.button` modifies the code in `Button.tsx` but not in `Button.module.css`.
 - Performing "Find All References" for `styles.button` finds references in `Button.tsx`, not in `Button.module.css`.
 
-It has been difficult to solve these issues because the TypeScript Language Server (tsserver) does not load CSS files. TSServer does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
+It has been difficult to solve these issues because the TypeScript Language Server does not load CSS files. It does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
 
 CSS Modules Kit solves this problem by making TypeScript load `*.module.css` files. The approach depends on the version of TypeScript:
 
