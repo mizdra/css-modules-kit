@@ -1,5 +1,18 @@
 # @css-modules-kit/content-mapper
 
+## 0.3.0
+
+### Minor Changes
+
+- [#503](https://github.com/mizdra/css-modules-kit/pull/503) [`9652b84`](https://github.com/mizdra/css-modules-kit/commit/9652b841973358c12bd6a18f1c731b861adf8e3e) - feat(content-mapper): support local token references
+
+- [#499](https://github.com/mizdra/css-modules-kit/pull/499) [`78246fb`](https://github.com/mizdra/css-modules-kit/commit/78246fb67be9b23dfef6fa82bbebdbd32b3b4f1f) - feat(content-mapper): support the `animation`, `dashedIdents` and `container` options, given as `options` of the `contentMappers` entry
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @css-modules-kit/core@2.0.1
+
 ## 0.2.0
 
 ### Minor Changes
