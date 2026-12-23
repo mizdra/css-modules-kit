@@ -6,6 +6,13 @@ A toolkit for making CSS Modules useful.
   <img alt="Logo" width="256" height="256" src="./docs/logo.png" />
 </p>
 
+> [!IMPORTANT]
+> **🎉 CSS Modules Kit now supports TypeScript 7! (experimental)**
+>
+> The new [`@css-modules-kit/content-mapper`](./packages/content-mapper/README.md) brings Go to Definition, Find All References, Rename Symbol, and type-checking with `tsc` to TypeScript 7.1 or later. It is built on content mappers, a new TypeScript 7 feature, and no `.d.ts` files are needed.
+>
+> **[Get Started with TypeScript 7 →](./docs/get-started-ts7.md)** | [Support Status](./packages/content-mapper/README.md#support-status)
+
 ## Intro
 
 By default, CSS Modules have limited language features in editors. For example:
@@ -14,15 +21,21 @@ By default, CSS Modules have limited language features in editors. For example:
 - Renaming `styles.button` modifies the code in `Button.tsx` but not in `Button.module.css`.
 - Performing "Find All References" for `styles.button` finds references in `Button.tsx`, not in `Button.module.css`.
 
-It has been difficult to solve these issues because the TypeScript Language Server (tsserver) does not load CSS files. TSServer does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
+It has been difficult to solve these issues because the TypeScript Language Server does not load CSS files. It does not know which part of the code to "Go to Definition" for, nor which part of the code to rename.
 
-CSS Modules Kit solves this problem by using the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/). They extend tsserver to load `*.module.css` files. As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors.
+CSS Modules Kit solves this problem by making TypeScript load `*.module.css` files. The approach depends on the version of TypeScript:
+
+- TypeScript 7.1 or later: Uses a [content mapper](./packages/content-mapper/README.md#what-is-a-content-mapper).
+- TypeScript 6 or earlier: Uses the [TypeScript Language Service Plugin](https://github.com/microsoft/TypeScript/wiki/Writing-a-Language-Service-Plugin) and [Volar.js](https://volarjs.dev/).
+
+As a result, [rich language features](#supported-language-features) become available. Moreover, it works with various editors.
 
 In addition, CSS Modules Kit provides various tools for CSS Modules (e.g., codegen, linter-plugin). CSS Modules Kit provides you everything you need. It saves you from the hassle of combining multiple third-party tools.
 
 ## Get Started
 
-See [docs/get-started.md](./docs/get-started.md). If you use TypeScript 7, see [docs/get-started-ts7.md](./docs/get-started-ts7.md) (experimental).
+- TypeScript 7.1 or later: [docs/get-started-ts7.md](./docs/get-started-ts7.md) (experimental)
+- TypeScript 6 or earlier: [docs/get-started.md](./docs/get-started.md)
 
 ## Playground
 
@@ -39,6 +52,8 @@ See [docs/get-started.md](./docs/get-started.md). If you use TypeScript 7, see [
 - [`@css-modules-kit/content-mapper`](./packages/content-mapper/README.md) (experimental)
 
 ## Supported Language Features
+
+On TypeScript 7, only a part of these features is available. See [Support Status](./packages/content-mapper/README.md#support-status) for details.
 
 <details>
 <summary>Go to Definition</summary>
@@ -120,6 +135,8 @@ https://github.com/user-attachments/assets/3502150a-985d-45f3-9912-bbc183e41c03
 ## Configuration
 
 css-modules-kit uses `tsconfig.json` as its configuration file. This configuration only affects the ts-plugin and codegen.
+
+On TypeScript 7, content-mapper does not read `cmkOptions`. Use `options` of the `contentMappers` entry in `tsconfig.json` instead. See [the README of content-mapper](./packages/content-mapper/README.md#configuration) for the available options.
 
 ### `cmkOptions.enabled`
 
@@ -286,21 +303,3 @@ Due to implementation constraints and technical reasons, css-modules-kit has var
   - Use `@keyframes foo {...}` instead.
   - Meanwhile, `@keyframes :global(foo) { ... }` is supported.
 - VS Code for Web is not supported.
-
-## Comparison
-
-### [Viijay-Kr/react-ts-css](https://github.com/Viijay-Kr/react-ts-css)
-
-Viijay-Kr/react-ts-css also provides rich language features for CSS Modules. However, it is implemented using the VS Code Extension API. Therefore, it only supports VS Code.
-
-On the other hand, css-modules-kit is implemented using the TypeScript Language Service Plugin. It is a technology that does not depend on the editor. css-modules-kit supports editors other than VS Code.
-
-### [mrmckeb/typescript-plugin-css-modules](https://github.com/mrmckeb/typescript-plugin-css-modules)
-
-mrmckeb/typescript-plugin-css-modules is also implemented using the TypeScript Language Service Plugin. However, it only supports basic language features such as completion, typed `styles`, and Go to Definition. Cross-file language features between `*.tsx` and `.module.css`—such as Rename and Find All References—are not supported.
-
-This is because mrmckeb/typescript-plugin-css-modules does not extend tsserver to handle `*.module.css` files. Due to the lack of information about `*.module.css` files, tsserver cannot provide cross-file language features between `*.tsx` and `.module.css`.
-
-On the other hand, css-modules-kit extends tsserver to handle `*.module.css` files. The extension is realized by [Volar.js](https://volarjs.dev/). Please read the following slides for details (in Japanese).
-
-- https://speakerdeck.com/mizdra/css-modules-kit
