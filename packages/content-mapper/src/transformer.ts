@@ -16,13 +16,13 @@ export function transformCSS(fileName: string, content: string, options: Content
     return { text: 'export {};\n', mappings: [], diagnostics: [] };
   }
   const cssModule = parseCSSModule(content, { fileName, ...options, namedExports: false });
-  const tokens = cssModule.localTokens.filter(
+  const localTokens = cssModule.localTokens.filter(
     (token) => validateTokenName(token.name, { namedExports: false }) === undefined,
   );
-  return { ...generateText(tokens), diagnostics: convertDiagnostics(cssModule.diagnostics, content) };
+  return { ...generateText(localTokens), diagnostics: convertDiagnostics(cssModule.diagnostics, content) };
 }
 
-function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings'> {
+function generateText(localTokens: Token[]): Pick<TransformOutput, 'text' | 'mappings'> {
   let text = '';
   const mappings: SpanMapping[] = [];
 
@@ -30,9 +30,9 @@ function generateText(tokens: Token[]): Pick<TransformOutput, 'text' | 'mappings
   // Generates a mapping so that Go to Definition on `styles` in `import styles from '...'`
   // jumps to the start of the CSS file.
   mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
-  text += `styles: ${tokens.length > 0 ? 'Styles' : '{}'};\n`;
+  text += `styles: ${localTokens.length > 0 ? 'Styles' : '{}'};\n`;
 
-  for (const { name, loc } of tokens) {
+  for (const { name, loc } of localTokens) {
     text += 'interface Styles { readonly ';
     // The span includes the quotes because go-to-definition works only when the quotes are mapped as well.
     // Rename is not enabled because TypeScript writes rename edits back only through a Verbatim span.
