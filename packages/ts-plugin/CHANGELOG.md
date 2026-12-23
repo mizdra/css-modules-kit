@@ -1,5 +1,14 @@
 # @css-modules-kit/ts-plugin
 
+## 2.0.1
+
+### Patch Changes
+
+- [#506](https://github.com/mizdra/css-modules-kit/pull/506) [`e94982b`](https://github.com/mizdra/css-modules-kit/commit/e94982b9c3091a03a740d64b39c77aee2c4686c3) Thanks [@johnsoncodehk](https://github.com/johnsoncodehk)! - fix(ts-plugin): keep Volar.js at 2.4, as 2.5 changes the API of language plugins
+- Updated dependencies []:
+  - @css-modules-kit/core@2.0.1
+  - @css-modules-kit/core-strada@2.0.1
+
 ## 2.0.0
 
 ### Major Changes

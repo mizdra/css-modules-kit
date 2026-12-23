@@ -1,7 +1,7 @@
 {
   "name": "css-modules-kit-vscode",
   "displayName": "CSS Modules Kit",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "The VS Code extension for CSS Modules",
   "categories": [

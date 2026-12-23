@@ -1,5 +1,12 @@
 # css-modules-kit-vscode
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`e94982b`](https://github.com/mizdra/css-modules-kit/commit/e94982b9c3091a03a740d64b39c77aee2c4686c3)]:
+  - @css-modules-kit/ts-plugin@2.0.1
+
 ## 2.0.0
 
 ### Major Changes
