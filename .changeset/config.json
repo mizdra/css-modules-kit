@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
   "changelog": ["./custom-changelog-github.ts", { "repo": "mizdra/css-modules-kit" }],
   "commit": false,
   "fixed": [
@@ -15,6 +15,7 @@
   ],
   "linked": [],
   "access": "restricted",
+  "stagedPublishing": true,
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],

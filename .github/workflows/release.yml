@@ -28,7 +28,7 @@ jobs:
         uses: changesets/action@v2.2.0
         with:
           version-script: vp run version
-          publish-script: ./scripts/stage-publish.sh
+          publish-script: vp exec changeset publish
           create-github-releases: false # Created by the next step
         env:
           NPM_CONFIG_PROVENANCE: true
