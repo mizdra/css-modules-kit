@@ -65,3 +65,28 @@ test('types a token on the styles binding as a readonly string', async () => {
     },
   ]);
 });
+
+test('reports a local token reference to a token that is neither defined nor imported', async () => {
+  const { iff, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'a.module.css': dedent`
+      @keyframes a_1 {}
+      .a_2 { animation-name: a_1, a_3; }
+    `,
+  });
+  await client.sendDidOpen([iff.paths['a.module.css']]);
+
+  const diagnostics = await client.sendDocumentDiagnostic(iff.paths['a.module.css']);
+
+  const { range } = getFileSpan('a.module.css', 'a_3');
+  expect(diagnostics).toStrictEqual([
+    {
+      range,
+      severity: DiagnosticSeverity.Error,
+      code: 7053,
+      source: 'ts',
+      // The `message` is not asserted because the message is owned by the TypeScript compiler, not the content mapper.
+      message: expect.any(String),
+    },
+  ]);
+});
