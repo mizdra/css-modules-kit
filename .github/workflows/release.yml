@@ -43,8 +43,9 @@ jobs:
             --jq 'map(select(.merged_at))[0].body' \
             | tr -d '\r' | sed '1,/^# Releases$/d' > "$RUNNER_TEMP/notes.md"
           test -s "$RUNNER_TEMP/notes.md"
-          gh release create "release-$(date +%s%3N)" --target "$GITHUB_SHA" \
-            --title "Release $(date -u +'%Y-%m-%dT%H:%MZ')" --notes-file "$RUNNER_TEMP/notes.md"
+          read -r timestamp datetime < <(date -u +'%s%3N %Y-%m-%dT%H:%MZ')
+          gh release create "release-$timestamp" --target "$GITHUB_SHA" \
+            --title "Release $datetime" --notes-file "$RUNNER_TEMP/notes.md"
       - run: vp exec vsce publish --no-git-tag-version --skip-duplicate
         if: steps.changesets.outputs.has-changesets == 'false'
         working-directory: packages/vscode
