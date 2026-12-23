@@ -24,7 +24,7 @@ async function run(source: string, options: GenerateDtsOptions): Promise<string>
   return renderDtsResult(source, generateDts(cssModule, options));
 }
 
-describe('generates an empty .d.ts file when the CSS module has no tokens', () => {
+describe('generates a module with no tokens for an empty CSS module', () => {
   test('default export', async () => {
     expect(await run('', defaultExportOptions)).toMatchInlineSnapshot(`
     	"=== source ===
@@ -51,7 +51,7 @@ describe('generates an empty .d.ts file when the CSS module has no tokens', () =
   });
 });
 
-describe('creates an entry for each local token declaration', () => {
+describe('generates code for local tokens', () => {
   const source = dedent`
     .a_1 { color: red; }
     .a_2 { color: red; }
@@ -110,7 +110,50 @@ describe('creates an entry for each local token declaration', () => {
   });
 });
 
-describe('re-exports tokens from an all token importer', () => {
+describe('does not generate code for tokens with invalid names', () => {
+  const source = dedent`
+    .__proto__ { color: red; }
+    @value __proto__ from './b.module.css';
+    @value b_1 as __proto__ from './b.module.css';
+  `;
+  test('default export', async () => {
+    expect(await run(source, defaultExportOptions)).toMatchInlineSnapshot(`
+    	"=== source ===
+    	.__proto__ { color: red; }
+    	@value __proto__ from './b.module.css';
+    	@value b_1 as __proto__ from './b.module.css';
+
+    	=== generated ===
+    	// @ts-nocheck
+    	declare const styles = {
+    	} as const;
+    	export default styles;
+    	"
+    `);
+  });
+  test('named export', async () => {
+    expect(await run(source, namedExportOptions)).toMatchInlineSnapshot(`
+    	"=== source ===
+    	.__proto__ { color: red; }
+    	@value __proto__ from './b.module.css';
+    	                      ^^^^^^^^^^^^^^^^ mapping[0]
+    	@value b_1 as __proto__ from './b.module.css';
+    	                             ^^^^^^^^^^^^^^^^ mapping[1]
+
+    	=== generated ===
+    	// @ts-nocheck
+    	export {
+    	} from './b.module.css';
+    	       ^^^^^^^^^^^^^^^^ mapping[0]
+    	export {
+    	} from './b.module.css';
+    	       ^^^^^^^^^^^^^^^^ mapping[1]
+    	"
+    `);
+  });
+});
+
+describe('generates code for an all token importer', () => {
   const source = dedent`
     @import './b.module.css';
     @import './c.module.css';
@@ -164,7 +207,7 @@ describe('re-exports tokens from an all token importer', () => {
   });
 });
 
-describe('re-exports tokens from a named token importer', () => {
+describe('generates code for a named token importer', () => {
   const source = dedent`
     @value b_1, b_2 as b_alias from './b.module.css';
     @value c_1 from './c.module.css';
@@ -261,200 +304,7 @@ describe('re-exports tokens from a named token importer', () => {
   });
 });
 
-describe('omits token reference statements when forTsPlugin is false', () => {
-  const source = dedent`
-    @keyframes a_1 {}
-    .a_2 { animation-name: a_1; }
-  `;
-  test('default export', async () => {
-    expect(await run(source, defaultExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	 ^^^ mapping[1]
-
-    	=== generated ===
-    	// @ts-nocheck
-    	declare const styles = {
-    	  'a_1': '' as string,
-    	   ^^^ mapping[0]
-    	  'a_2': '' as string,
-    	   ^^^ mapping[1]
-    	} as const;
-    	export default styles;
-    	"
-    `);
-  });
-  test('named export', async () => {
-    expect(await run(source, namedExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	 ^^^ mapping[1]
-
-    	=== generated ===
-    	// @ts-nocheck
-    	var _token_0: string;
-    	    ^^^^^^^^ mapping[0]
-    	export { _token_0 as 'a_1' };
-    	                     ^^^^^ linkedCodeMapping[0]
-    	         ^^^^^^^^ linkedCodeMapping[0]
-    	var _token_1: string;
-    	    ^^^^^^^^ mapping[1]
-    	export { _token_1 as 'a_2' };
-    	                     ^^^^^ linkedCodeMapping[1]
-    	         ^^^^^^^^ linkedCodeMapping[1]
-    	"
-    `);
-  });
-});
-
-describe('emits token reference statements when forTsPlugin is true', () => {
-  const source = dedent`
-    @keyframes a_1 {}
-    .a_2 { animation-name: a_1; }
-  `;
-  test('default export', async () => {
-    expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	                       ^^^ mapping[2]
-    	 ^^^ mapping[1]
-
-    	=== generated ===
-    	// @ts-nocheck
-    	declare const styles = {
-    	  'a_1': '' as string,
-    	   ^^^ mapping[0]
-    	  'a_2': '' as string,
-    	   ^^^ mapping[1]
-    	} as const;
-    	styles['a_1'];
-    	        ^^^ mapping[2]
-    	export default styles;
-    	"
-    `);
-  });
-  test('named export', async () => {
-    expect(await run(source, { ...namedExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
-    	"=== source ===
-    	@keyframes a_1 {}
-    	           ^^^ mapping[0]
-    	.a_2 { animation-name: a_1; }
-    	                       ^^^ mapping[2]
-    	 ^^^ mapping[1]
-
-    	=== generated ===
-    	// @ts-nocheck
-    	var _token_0: string;
-    	    ^^^^^^^^ mapping[0]
-    	export { _token_0 as 'a_1' };
-    	                     ^^^^^ linkedCodeMapping[0]
-    	         ^^^^^^^^ linkedCodeMapping[0]
-    	var _token_1: string;
-    	    ^^^^^^^^ mapping[1]
-    	export { _token_1 as 'a_2' };
-    	                     ^^^^^ linkedCodeMapping[1]
-    	         ^^^^^^^^ linkedCodeMapping[1]
-    	declare const __self: typeof import('./a.module.css');
-    	__self['a_1'];
-    	        ^^^ mapping[2]
-    	declare const styles: {};
-    	export default styles;
-    	"
-    `);
-  });
-});
-
-describe('emits external token reference statements when forTsPlugin is true', () => {
-  // `b_1` and `b_2` share one `from` clause. The `from` clause of `b_3` has the same specifier
-  // as the first one, but is a separate clause.
-  const source = `.a_1 { composes: b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }`;
-  test('default export', async () => {
-    expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
-      "=== source ===
-      .a_1 { composes: b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }
-                                                               ^^^^^^^^^^^^^^^^ mapping[4]
-                                                      ^^^ mapping[5]
-                                    ^^^^^^^^^^^^^^^^ mapping[1]
-                           ^^^ mapping[3]
-                       ^^^ mapping[2]
-       ^^^ mapping[0]
-
-      === generated ===
-      // @ts-nocheck
-      declare const styles = {
-        'a_1': '' as string,
-         ^^^ mapping[0]
-      } as const;
-      (await import('./b.module.css')).default['b_1'];
-                                                ^^^ mapping[2]
-                    ^^^^^^^^^^^^^^^^ mapping[1]
-      (await import('./b.module.css')).default['b_2'];
-                                                ^^^ mapping[3]
-      (await import('./b.module.css')).default['b_3'];
-                                                ^^^ mapping[5]
-                    ^^^^^^^^^^^^^^^^ mapping[4]
-      export default styles;
-      "
-    `);
-  });
-  test('named export', async () => {
-    expect(await run(source, { ...namedExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
-      "=== source ===
-      .a_1 { composes: b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }
-                                                               ^^^^^^^^^^^^^^^^ mapping[4]
-                                                      ^^^ mapping[5]
-                                    ^^^^^^^^^^^^^^^^ mapping[1]
-                           ^^^ mapping[3]
-                       ^^^ mapping[2]
-       ^^^ mapping[0]
-
-      === generated ===
-      // @ts-nocheck
-      var _token_0: string;
-          ^^^^^^^^ mapping[0]
-      export { _token_0 as 'a_1' };
-                           ^^^^^ linkedCodeMapping[0]
-               ^^^^^^^^ linkedCodeMapping[0]
-      (await import('./b.module.css'))['b_1'];
-                                        ^^^ mapping[2]
-                    ^^^^^^^^^^^^^^^^ mapping[1]
-      (await import('./b.module.css'))['b_2'];
-                                        ^^^ mapping[3]
-      (await import('./b.module.css'))['b_3'];
-                                        ^^^ mapping[5]
-                    ^^^^^^^^^^^^^^^^ mapping[4]
-      declare const styles: {};
-      export default styles;
-      "
-    `);
-  });
-});
-
-test('omits external token reference statements whose specifier is a URL', async () => {
-  const source = `.a_1 { composes: b_1 from 'https://example.com/b.module.css'; }`;
-  expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
-    "=== source ===
-    .a_1 { composes: b_1 from 'https://example.com/b.module.css'; }
-     ^^^ mapping[0]
-
-    === generated ===
-    // @ts-nocheck
-    declare const styles = {
-      'a_1': '' as string,
-       ^^^ mapping[0]
-    } as const;
-    export default styles;
-    "
-  `);
-});
-
-describe('omits importers whose specifier is a URL', () => {
+describe('does not generate code for token importers with a URL specifier', () => {
   const source = dedent`
     @import 'https://example.com/b.module.css';
     @value c_1 from 'https://example.com/c.module.css';
@@ -487,50 +337,239 @@ describe('omits importers whose specifier is a URL', () => {
   });
 });
 
-describe('omits tokens whose name fails validateTokenName', () => {
+describe('generates code for local token references when forTsPlugin is true', () => {
   const source = dedent`
-    .__proto__ { color: red; }
-    @value __proto__ from './b.module.css';
-    @value b_1 as __proto__ from './b.module.css';
+    @keyframes a_1 {}
+    .a_2 { animation-name: a_1; }
+    .a_2 { animation-name: a_1; }
   `;
   test('default export', async () => {
-    expect(await run(source, defaultExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	.__proto__ { color: red; }
-    	@value __proto__ from './b.module.css';
-    	@value b_1 as __proto__ from './b.module.css';
+    expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; }
+                             ^^^ mapping[3]
+       ^^^ mapping[1]
+      .a_2 { animation-name: a_1; }
+                             ^^^ mapping[4]
+       ^^^ mapping[2]
 
-    	=== generated ===
-    	// @ts-nocheck
-    	declare const styles = {
-    	} as const;
-    	export default styles;
-    	"
+      === generated ===
+      // @ts-nocheck
+      declare const styles = {
+        'a_1': '' as string,
+         ^^^ mapping[0]
+        'a_2': '' as string,
+         ^^^ mapping[1]
+        'a_2': '' as string,
+         ^^^ mapping[2]
+      } as const;
+      styles['a_1'];
+              ^^^ mapping[3]
+      styles['a_1'];
+              ^^^ mapping[4]
+      export default styles;
+      "
     `);
   });
   test('named export', async () => {
-    expect(await run(source, namedExportOptions)).toMatchInlineSnapshot(`
-    	"=== source ===
-    	.__proto__ { color: red; }
-    	@value __proto__ from './b.module.css';
-    	                      ^^^^^^^^^^^^^^^^ mapping[0]
-    	@value b_1 as __proto__ from './b.module.css';
-    	                             ^^^^^^^^^^^^^^^^ mapping[1]
+    expect(await run(source, { ...namedExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; }
+                             ^^^ mapping[3]
+       ^^^ mapping[1]
+      .a_2 { animation-name: a_1; }
+                             ^^^ mapping[4]
+       ^^^ mapping[2]
 
-    	=== generated ===
-    	// @ts-nocheck
-    	export {
-    	} from './b.module.css';
-    	       ^^^^^^^^^^^^^^^^ mapping[0]
-    	export {
-    	} from './b.module.css';
-    	       ^^^^^^^^^^^^^^^^ mapping[1]
-    	"
+      === generated ===
+      // @ts-nocheck
+      var _token_0: string;
+          ^^^^^^^^ mapping[0]
+      export { _token_0 as 'a_1' };
+                           ^^^^^ linkedCodeMapping[0]
+               ^^^^^^^^ linkedCodeMapping[0]
+      var _token_1: string;
+          ^^^^^^^^ mapping[1]
+      var _token_1: string;
+          ^^^^^^^^ mapping[2]
+      export { _token_1 as 'a_2' };
+                           ^^^^^ linkedCodeMapping[1]
+               ^^^^^^^^ linkedCodeMapping[1]
+      declare const __self: typeof import('./a.module.css');
+      __self['a_1'];
+              ^^^ mapping[3]
+      __self['a_1'];
+              ^^^ mapping[4]
+      declare const styles: {};
+      export default styles;
+      "
     `);
   });
 });
 
-test('appends a default styles export when forTsPlugin and namedExports are true and prioritizeNamedImports is false', async () => {
+describe('generates code for external token references when forTsPlugin is true', () => {
+  // `b_1` and `b_2` share one `from` clause. The `from` clause of `b_3` has the same specifier
+  // as the first one, but is a separate clause.
+  const source = `.a_1 { composes: b_1 b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }`;
+  test('default export', async () => {
+    expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+      "=== source ===
+      .a_1 { composes: b_1 b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }
+                                                                   ^^^^^^^^^^^^^^^^ mapping[5]
+                                                          ^^^ mapping[6]
+                                        ^^^^^^^^^^^^^^^^ mapping[1]
+                               ^^^ mapping[4]
+                           ^^^ mapping[3]
+                       ^^^ mapping[2]
+       ^^^ mapping[0]
+
+      === generated ===
+      // @ts-nocheck
+      declare const styles = {
+        'a_1': '' as string,
+         ^^^ mapping[0]
+      } as const;
+      (await import('./b.module.css')).default['b_1'];
+                                                ^^^ mapping[2]
+                    ^^^^^^^^^^^^^^^^ mapping[1]
+      (await import('./b.module.css')).default['b_1'];
+                                                ^^^ mapping[3]
+      (await import('./b.module.css')).default['b_2'];
+                                                ^^^ mapping[4]
+      (await import('./b.module.css')).default['b_3'];
+                                                ^^^ mapping[6]
+                    ^^^^^^^^^^^^^^^^ mapping[5]
+      export default styles;
+      "
+    `);
+  });
+  test('named export', async () => {
+    expect(await run(source, { ...namedExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+      "=== source ===
+      .a_1 { composes: b_1 b_1 b_2 from './b.module.css', b_3 from './b.module.css'; }
+                                                                   ^^^^^^^^^^^^^^^^ mapping[5]
+                                                          ^^^ mapping[6]
+                                        ^^^^^^^^^^^^^^^^ mapping[1]
+                               ^^^ mapping[4]
+                           ^^^ mapping[3]
+                       ^^^ mapping[2]
+       ^^^ mapping[0]
+
+      === generated ===
+      // @ts-nocheck
+      var _token_0: string;
+          ^^^^^^^^ mapping[0]
+      export { _token_0 as 'a_1' };
+                           ^^^^^ linkedCodeMapping[0]
+               ^^^^^^^^ linkedCodeMapping[0]
+      (await import('./b.module.css'))['b_1'];
+                                        ^^^ mapping[2]
+                    ^^^^^^^^^^^^^^^^ mapping[1]
+      (await import('./b.module.css'))['b_1'];
+                                        ^^^ mapping[3]
+      (await import('./b.module.css'))['b_2'];
+                                        ^^^ mapping[4]
+      (await import('./b.module.css'))['b_3'];
+                                        ^^^ mapping[6]
+                    ^^^^^^^^^^^^^^^^ mapping[5]
+      declare const styles: {};
+      export default styles;
+      "
+    `);
+  });
+});
+
+test('does not generate code for token references with invalid names', async () => {
+  const source = `.a_1 { animation-name: __proto__; composes: __proto__ from './b.module.css'; }`;
+  expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+    "=== source ===
+    .a_1 { animation-name: __proto__; composes: __proto__ from './b.module.css'; }
+     ^^^ mapping[0]
+
+    === generated ===
+    // @ts-nocheck
+    declare const styles = {
+      'a_1': '' as string,
+       ^^^ mapping[0]
+    } as const;
+    export default styles;
+    "
+  `);
+});
+
+test('does not generate code for external token references with a URL specifier', async () => {
+  const source = `.a_1 { composes: b_1 from 'https://example.com/b.module.css'; }`;
+  expect(await run(source, { ...defaultExportOptions, forTsPlugin: true })).toMatchInlineSnapshot(`
+    "=== source ===
+    .a_1 { composes: b_1 from 'https://example.com/b.module.css'; }
+     ^^^ mapping[0]
+
+    === generated ===
+    // @ts-nocheck
+    declare const styles = {
+      'a_1': '' as string,
+       ^^^ mapping[0]
+    } as const;
+    export default styles;
+    "
+  `);
+});
+
+describe('does not generate code for token references when forTsPlugin is false', () => {
+  const source = dedent`
+    @keyframes a_1 {}
+    .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
+  `;
+  test('default export', async () => {
+    expect(await run(source, defaultExportOptions)).toMatchInlineSnapshot(`
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
+       ^^^ mapping[1]
+
+      === generated ===
+      // @ts-nocheck
+      declare const styles = {
+        'a_1': '' as string,
+         ^^^ mapping[0]
+        'a_2': '' as string,
+         ^^^ mapping[1]
+      } as const;
+      export default styles;
+      "
+    `);
+  });
+  test('named export', async () => {
+    expect(await run(source, namedExportOptions)).toMatchInlineSnapshot(`
+      "=== source ===
+      @keyframes a_1 {}
+                 ^^^ mapping[0]
+      .a_2 { animation-name: a_1; composes: b_1 from './b.module.css'; }
+       ^^^ mapping[1]
+
+      === generated ===
+      // @ts-nocheck
+      var _token_0: string;
+          ^^^^^^^^ mapping[0]
+      export { _token_0 as 'a_1' };
+                           ^^^^^ linkedCodeMapping[0]
+               ^^^^^^^^ linkedCodeMapping[0]
+      var _token_1: string;
+          ^^^^^^^^ mapping[1]
+      export { _token_1 as 'a_2' };
+                           ^^^^^ linkedCodeMapping[1]
+               ^^^^^^^^ linkedCodeMapping[1]
+      "
+    `);
+  });
+});
+
+test('generates a default export of `styles` when forTsPlugin and namedExports are true and prioritizeNamedImports is false', async () => {
   const source = `.a_1 { color: red; }`;
   expect(await run(source, { namedExports: true, prioritizeNamedImports: false, forTsPlugin: true }))
     .toMatchInlineSnapshot(`

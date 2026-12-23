@@ -10,7 +10,7 @@ function run(source: string, options: Partial<ContentMapperOptions> = {}): strin
   return renderTransformOutput(source, transformCSS('/test/a.module.css', source, { ...defaultOptions, ...options }));
 }
 
-test('generates an empty styles object when the CSS module has no tokens', () => {
+test('generates a module with no tokens for an empty CSS module', () => {
   expect(run('')).toMatchInlineSnapshot(`
     "=== source ===
 
@@ -24,7 +24,7 @@ test('generates an empty styles object when the CSS module has no tokens', () =>
   `);
 });
 
-test('generates a declaration for each occurrence of a local token', () => {
+test('generates code for local tokens', () => {
   const source = dedent`
     .a_1 { color: red; }
     .a_2 { color: red; }
@@ -63,7 +63,7 @@ test('generates a declaration for each occurrence of a local token', () => {
   `);
 });
 
-test('omits token importers and token references', () => {
+test('does not generate code for token importers and token references', () => {
   const source = dedent`
     @import './b.module.css';
     @value b_1 from './b.module.css';
@@ -96,7 +96,7 @@ test('omits token importers and token references', () => {
   `);
 });
 
-test('omits tokens whose name fails validateTokenName', () => {
+test('does not generate code for tokens with invalid names', () => {
   expect(run(`.__proto__ { color: red; }`)).toMatchInlineSnapshot(`
     "=== source ===
     .__proto__ { color: red; }
@@ -143,7 +143,7 @@ test('converts parse diagnostics into mapper diagnostics', () => {
   `);
 });
 
-test('changes the generated text depending on the options', () => {
+test('generates code for tokens enabled by the options', () => {
   expect(run(`.a_1 { --a_2: red; }`, { dashedIdents: true })).toMatchInlineSnapshot(`
     "=== source ===
     .a_1 { --a_2: red; }
@@ -169,7 +169,7 @@ test('changes the generated text depending on the options', () => {
   `);
 });
 
-test('generates an empty module for a non-module CSS file', () => {
+test('generates a module with no exports for a non-module CSS file', () => {
   expect(transformCSS('/test/global.css', `* { margin: 0; }`, defaultOptions)).toStrictEqual({
     text: 'export {};\n',
     mappings: [],
