@@ -15,6 +15,3 @@ else
   sed -i -E "s/^version = \".*\"/version = \"$v\"/" crates/zed/extension.toml
   sed -i -E "s/^version = \".*\"/version = \"$v\"/" crates/zed/Cargo.toml
 fi
-
-# Update pnpm-lock.yaml
-vp install --lockfile-only
