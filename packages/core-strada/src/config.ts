@@ -100,10 +100,6 @@ function findTsConfigFile(project: string): string | undefined {
   return resolve(configFile);
 }
 
-function isTsConfigFileExists(fileName: string): boolean {
-  return ts.findConfigFile(dirname(fileName), ts.sys.fileExists.bind(ts.sys), basename(fileName)) !== undefined;
-}
-
 function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, basePath: string): ParsedRawData {
   const result: ParsedRawData = {
     config: {},
@@ -289,7 +285,7 @@ function parseTsConfigFileWithExtends(
   const nextResolutionStack = [...resolutionStack, fileName];
   const bases = parsedTsConfig.extendedFileNames
     .filter(
-      (extendedFileName) => isTsConfigFileExists(extendedFileName) && !nextResolutionStack.includes(extendedFileName),
+      (extendedFileName) => ts.sys.fileExists(extendedFileName) && !nextResolutionStack.includes(extendedFileName),
     )
     .map((extendedFileName) => parseTsConfigFileWithExtends(extendedFileName, basePath, nextResolutionStack));
   return {

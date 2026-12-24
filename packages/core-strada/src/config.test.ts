@@ -339,6 +339,17 @@ describe('readConfigFile', () => {
         }),
       );
     });
+    test('skips a non-existent `extends` entry even if a parent directory has a file with the same name', async () => {
+      const iff = await createIFF({
+        'tsconfig.json': dedent`
+          {
+            "extends": "./un-existing/tsconfig.json",
+            "cmkOptions": { "dtsOutDir": "generated/cmk" }
+          }
+        `,
+      });
+      expect(readConfigFile(iff.rootDir).dtsOutDir).toBe(iff.join('generated/cmk'));
+    });
     test('resolves relative paths against the defining tsconfig directory', async () => {
       const iff = await createIFF({
         'tsconfig.base.json': dedent`
