@@ -219,6 +219,23 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
   return result;
 }
 
+/** Resolves an entry of `extends` to the path of the tsconfig file, in the same way as TypeScript. */
+function resolveExtendsEntry(entry: string, fileName: string): string | undefined {
+  // `include` is set to an empty array to skip searching for files, because they are not needed here.
+  const tsConfigSourceFile = ts.readJsonConfigFile(fileName, () => JSON.stringify({ extends: entry, include: [] }));
+  ts.parseJsonSourceFileConfigFileContent(tsConfigSourceFile, ts.sys, dirname(fileName), undefined, fileName);
+  return tsConfigSourceFile.extendedSourceFiles?.[0];
+}
+
+function resolveExtends(raw: unknown, fileName: string): string[] {
+  if (typeof raw !== 'object' || raw === null || !('extends' in raw)) return [];
+  const entries: unknown[] = Array.isArray(raw.extends) ? raw.extends : [raw.extends];
+  return entries
+    .filter((entry) => typeof entry === 'string')
+    .map((entry) => resolveExtendsEntry(entry, fileName))
+    .filter((extendedFileName) => extendedFileName !== undefined);
+}
+
 function parseTsConfigFile(fileName: string, basePath: string) {
   const tsConfigSourceFile = ts.readJsonConfigFile(fileName, ts.sys.readFile.bind(ts.sys));
   // MEMO: `tsConfigSourceFile.parseDiagnostics` (Internal API) contains a syntax error for `tsconfig.json`.
@@ -245,13 +262,40 @@ function parseTsConfigFile(fileName: string, basePath: string) {
   const parsedRawData = parseRawData(parsedCommandLine.raw, tsConfigSourceFile, basePath);
 
   return {
-    extendedSourceFiles: tsConfigSourceFile.extendedSourceFiles,
+    extendedFileNames: resolveExtends(parsedCommandLine.raw, fileName),
     compilerOptions: parsedCommandLine.options,
     wildcardDirectories: Object.entries(parsedCommandLine.wildcardDirectories ?? {}).map(([fileName, flags]) => ({
       fileName,
       recursive: (flags & ts.WatchDirectoryFlags.Recursive) !== 0,
     })),
     ...parsedRawData,
+  };
+}
+
+/**
+ * Parses the tsconfig file, and merges the options and diagnostics of the files specified in `extends`.
+ *
+ * MEMO: `extendedSourceFiles` of the entry tsconfig also lists all the inherited files. However, the precedence
+ * cannot be determined from it, because it is flattened and has no duplicates.
+ *
+ * @param resolutionStack The files on the path from the entry tsconfig to `fileName`. This is used to ignore circular `extends`.
+ */
+function parseTsConfigFileWithExtends(
+  fileName: string,
+  basePath: string,
+  resolutionStack: string[] = [],
+): ReturnType<typeof parseTsConfigFile> {
+  const parsedTsConfig = parseTsConfigFile(fileName, basePath);
+  const nextResolutionStack = [...resolutionStack, fileName];
+  const bases = parsedTsConfig.extendedFileNames
+    .filter(
+      (extendedFileName) => isTsConfigFileExists(extendedFileName) && !nextResolutionStack.includes(extendedFileName),
+    )
+    .map((extendedFileName) => parseTsConfigFileWithExtends(extendedFileName, basePath, nextResolutionStack));
+  return {
+    ...parsedTsConfig,
+    config: Object.assign({}, ...bases.map((base) => base.config), parsedTsConfig.config),
+    diagnostics: [...bases.flatMap((base) => base.diagnostics), ...parsedTsConfig.diagnostics],
   };
 }
 
@@ -279,39 +323,31 @@ export function readConfigFile(project: string): CMKConfig {
   if (!configFileName) throw new TsConfigFileNotFoundError();
 
   const basePath = dirname(configFileName);
-  const parsedTsConfig = parseTsConfigFile(configFileName, basePath);
 
   // The options read from `parsedCommandLine.raw` do not inherit values from the file specified in `extends`.
-  // So here we read the options from those files and merge them into `parsedRawData`.
-  if (parsedTsConfig.extendedSourceFiles) {
-    for (const extendedSourceFile of parsedTsConfig.extendedSourceFiles) {
-      if (isTsConfigFileExists(extendedSourceFile)) {
-        const base = parseTsConfigFile(extendedSourceFile, basePath);
-        parsedTsConfig.config = { ...base.config, ...parsedTsConfig.config };
-        parsedTsConfig.diagnostics = [...base.diagnostics, ...parsedTsConfig.diagnostics];
-      }
-    }
-  }
+  // So here we read the options from those files as well.
+  const { config, compilerOptions, wildcardDirectories, diagnostics } = parseTsConfigFileWithExtends(
+    configFileName,
+    basePath,
+  );
 
   return {
     // If `include` is not specified, fallback to the default include spec。
     // ref: https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3102
-    includes: (parsedTsConfig.config.includes ?? [DEFAULT_INCLUDE_SPEC]).map((path) =>
-      getSubstitutedPath(path, basePath),
-    ),
-    excludes: (parsedTsConfig.config.excludes ?? []).map((path) => getSubstitutedPath(path, basePath)),
-    dtsOutDir: getSubstitutedPath(parsedTsConfig.config.dtsOutDir ?? 'generated', basePath),
-    arbitraryExtensions: parsedTsConfig.config.arbitraryExtensions ?? false,
-    namedExports: parsedTsConfig.config.namedExports ?? false,
-    prioritizeNamedImports: parsedTsConfig.config.prioritizeNamedImports ?? false,
-    animation: parsedTsConfig.config.animation ?? true,
-    dashedIdents: parsedTsConfig.config.dashedIdents ?? false,
-    container: parsedTsConfig.config.container ?? false,
-    enabled: parsedTsConfig.config.enabled ?? false,
+    includes: (config.includes ?? [DEFAULT_INCLUDE_SPEC]).map((path) => getSubstitutedPath(path, basePath)),
+    excludes: (config.excludes ?? []).map((path) => getSubstitutedPath(path, basePath)),
+    dtsOutDir: getSubstitutedPath(config.dtsOutDir ?? 'generated', basePath),
+    arbitraryExtensions: config.arbitraryExtensions ?? false,
+    namedExports: config.namedExports ?? false,
+    prioritizeNamedImports: config.prioritizeNamedImports ?? false,
+    animation: config.animation ?? true,
+    dashedIdents: config.dashedIdents ?? false,
+    container: config.container ?? false,
+    enabled: config.enabled ?? false,
     basePath,
     configFileName,
-    compilerOptions: parsedTsConfig.compilerOptions,
-    wildcardDirectories: parsedTsConfig.wildcardDirectories,
-    diagnostics: parsedTsConfig.diagnostics,
+    compilerOptions,
+    wildcardDirectories,
+    diagnostics: [...new Map(diagnostics.map((diagnostic) => [diagnostic.text, diagnostic])).values()],
   };
 }
