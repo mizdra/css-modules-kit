@@ -246,6 +246,77 @@ describe('readConfigFile', () => {
         }),
       );
     });
+    test('prefers the later tsconfig in an `extends` array', async () => {
+      const iff = await createIFF({
+        'tsconfig.base1.json': dedent`
+          {
+            "compilerOptions": { "module": "esnext" },
+            "cmkOptions": { "dtsOutDir": "generated1" }
+          }
+        `,
+        'tsconfig.base2.json': dedent`
+          {
+            "compilerOptions": { "module": "es2015" },
+            "cmkOptions": { "dtsOutDir": "generated2" }
+          }
+        `,
+        'tsconfig.json': dedent`
+          {
+            "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"]
+          }
+        `,
+      });
+      expect(readConfigFile(iff.rootDir)).toStrictEqual(
+        expect.objectContaining({
+          dtsOutDir: iff.join('generated2'),
+          compilerOptions: expect.objectContaining({
+            module: ts.ModuleKind.ES2015,
+          }),
+        }),
+      );
+    });
+    test('prefers the later tsconfig in an `extends` array even if an earlier one also extends it', async () => {
+      const iff = await createIFF({
+        'tsconfig.base1.json': dedent`
+          {
+            "extends": "./tsconfig.base2.json",
+            "compilerOptions": { "module": "esnext" },
+            "cmkOptions": { "dtsOutDir": "generated1" }
+          }
+        `,
+        'tsconfig.base2.json': dedent`
+          {
+            "compilerOptions": { "module": "es2015" },
+            "cmkOptions": { "dtsOutDir": "generated2" }
+          }
+        `,
+        'tsconfig.json': dedent`
+          {
+            "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"]
+          }
+        `,
+      });
+      expect(readConfigFile(iff.rootDir)).toStrictEqual(
+        expect.objectContaining({
+          dtsOutDir: iff.join('generated2'),
+          compilerOptions: expect.objectContaining({
+            module: ts.ModuleKind.ES2015,
+          }),
+        }),
+      );
+    });
+    test('ignores a circular `extends`', async () => {
+      const iff = await createIFF({
+        'tsconfig.base.json': dedent`
+          {
+            "extends": "./tsconfig.json",
+            "cmkOptions": { "dtsOutDir": "generated/cmk" }
+          }
+        `,
+        'tsconfig.json': '{ "extends": "./tsconfig.base.json" }',
+      });
+      expect(readConfigFile(iff.rootDir).dtsOutDir).toBe(iff.join('generated/cmk'));
+    });
     test('skips an `extends` entry that points to a non-existent file', async () => {
       const iff = await createIFF({
         'tsconfig.base.json': dedent`
@@ -391,6 +462,19 @@ describe('readConfigFile', () => {
           ],
         }),
       );
+    });
+    test('reports the diagnostics of a tsconfig extended through multiple paths only once', async () => {
+      const iff = await createIFF({
+        'tsconfig.base1.json': '{ "extends": "./tsconfig.base2.json" }',
+        'tsconfig.base2.json': '{ "cmkOptions": { "dtsOutDir": 1 } }',
+        'tsconfig.json': '{ "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"] }',
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        {
+          category: 'error',
+          text: `\`dtsOutDir\` in ${iff.paths['tsconfig.base2.json']} must be a string.`,
+        },
+      ]);
     });
   });
   describe('wildcardDirectories', () => {
