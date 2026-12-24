@@ -246,6 +246,18 @@ describe('readConfigFile', () => {
         }),
       );
     });
+    test('ignores a circular `extends`', async () => {
+      const iff = await createIFF({
+        'tsconfig.base.json': dedent`
+          {
+            "extends": "./tsconfig.json",
+            "cmkOptions": { "dtsOutDir": "generated/cmk" }
+          }
+        `,
+        'tsconfig.json': '{ "extends": "./tsconfig.base.json" }',
+      });
+      expect(readConfigFile(iff.rootDir).dtsOutDir).toBe(iff.join('generated/cmk'));
+    });
     test('skips an `extends` entry that points to a non-existent file', async () => {
       const iff = await createIFF({
         'tsconfig.base.json': dedent`
@@ -391,6 +403,19 @@ describe('readConfigFile', () => {
           ],
         }),
       );
+    });
+    test('reports the diagnostics of a tsconfig extended through multiple paths only once', async () => {
+      const iff = await createIFF({
+        'tsconfig.base1.json': '{ "extends": "./tsconfig.base2.json" }',
+        'tsconfig.base2.json': '{ "cmkOptions": { "dtsOutDir": 1 } }',
+        'tsconfig.json': '{ "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"] }',
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        {
+          category: 'error',
+          text: `\`dtsOutDir\` in ${iff.paths['tsconfig.base2.json']} must be a string.`,
+        },
+      ]);
     });
   });
   describe('wildcardDirectories', () => {
