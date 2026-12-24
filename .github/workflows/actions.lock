@@ -16,7 +16,7 @@ workflows:
         - 'github/codeql-action@v4.39.5'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'dotansimha/changesets-action@v1.5.2'
+        - 'changesets/action@v2.2.0'
         - 'voidzero-dev/setup-vp@v1.22.0'
 dependencies:
     'actions/cache@v6.1.0':
@@ -29,11 +29,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'dotansimha/changesets-action@v1.5.2':
-        ref: 'v1.5.2'
-        commit: 'sha1-069996e9be15531bd598272996fa23853d61590e'
-        owner_id: 3680083
-        repo_id: 507935396
+    'changesets/action@v2.2.0':
+        ref: 'v2.2.0'
+        commit: 'sha1-8e7ff653316c02f4d48119ea3c54515d9625d65a'
+        owner_id: 51163350
+        repo_id: 202093906
     'github/codeql-action@v4.39.5':
         ref: 'v4.39.5'
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'

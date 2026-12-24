@@ -23,26 +23,36 @@ jobs:
         with:
           node-version: 26
       - run: vp run build
-      - name: set release variables
-        run: echo "date=$(date -u +'%Y-%m-%dT%H:%MZ')" >> $GITHUB_ENV
       - name: Create Release Pull Request or Publish to npm
         id: changesets
-        uses: dotansimha/changesets-action@v1.5.2
+        uses: changesets/action@v2.2.0
         with:
-          version: vp run version
-          publish: ./scripts/stage-publish.sh
-          createGithubReleases: aggregate
-          githubReleaseName: Release ${{ env.date }}
+          version-script: vp run version
+          publish-script: vp exec changeset publish
+          create-github-releases: false # Created by the next step
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
+      - name: Create an aggregated GitHub Release
+        if: steps.changesets.outputs.published == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Specify the owner in `head` to exclude pull requests from forks, whose body can be edited by outsiders.
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&head=$GITHUB_REPOSITORY_OWNER:changeset-release/main" \
+            --jq 'map(select(.merged_at))[0].body' \
+            | tr -d '\r' | sed '1,/^# Releases$/d' > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          read -r timestamp datetime < <(date -u +'%s%3N %Y-%m-%dT%H:%MZ')
+          gh release create "release-$timestamp" --target "$GITHUB_SHA" \
+            --title "Release $datetime" --notes-file "$RUNNER_TEMP/notes.md"
       - run: vp exec vsce publish --no-git-tag-version --skip-duplicate
-        if: steps.changesets.outputs.hasChangesets == 'false'
+        if: steps.changesets.outputs.has-changesets == 'false'
         working-directory: packages/vscode
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
       - run: vp exec ovsx publish --skip-duplicate
-        if: steps.changesets.outputs.hasChangesets == 'false'
+        if: steps.changesets.outputs.has-changesets == 'false'
         working-directory: packages/vscode
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
