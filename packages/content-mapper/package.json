@@ -1,6 +1,6 @@
 {
   "name": "@css-modules-kit/content-mapper",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "description": "A TypeScript content mapper for CSS Modules",
   "keywords": [

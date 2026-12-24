@@ -1,5 +1,12 @@
 # @css-modules-kit/eslint-plugin
 
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @css-modules-kit/core@2.0.2
+
 ## 2.0.1
 
 ### Patch Changes

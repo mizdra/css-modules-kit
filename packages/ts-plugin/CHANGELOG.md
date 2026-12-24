@@ -1,5 +1,16 @@
 # @css-modules-kit/ts-plugin
 
+## 2.0.2
+
+### Patch Changes
+
+- [#509](https://github.com/mizdra/css-modules-kit/pull/509) [`7146f10`](https://github.com/mizdra/css-modules-kit/commit/7146f10ad1a540dacd3131654a97f82db136966e) - fix: prioritize a later entry of an `extends` array over an earlier one for `cmkOptions`
+
+- [#510](https://github.com/mizdra/css-modules-kit/pull/510) [`4ac6053`](https://github.com/mizdra/css-modules-kit/commit/4ac60537a4933d46559a614eefc295ec1e90f92a) - fix: fix a crash when `extends` points to a non-existent file and a parent directory has a file with the same name
+- Updated dependencies [[`7146f10`](https://github.com/mizdra/css-modules-kit/commit/7146f10ad1a540dacd3131654a97f82db136966e), [`4ac6053`](https://github.com/mizdra/css-modules-kit/commit/4ac60537a4933d46559a614eefc295ec1e90f92a)]:
+  - @css-modules-kit/core-strada@2.0.2
+  - @css-modules-kit/core@2.0.2
+
 ## 2.0.1
 
 ### Patch Changes
