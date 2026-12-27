@@ -407,7 +407,13 @@ describe('getDiagnostics', () => {
       [
         {
           "category": "error",
-          "text": "\`dtsOutDir\` in <rootDir>/tsconfig.json must be a string.",
+          "fileName": "<rootDir>/tsconfig.json",
+          "length": 1,
+          "start": {
+            "column": 49,
+            "line": 1,
+          },
+          "text": "\`dtsOutDir\` must be a string.",
         },
       ]
     `);
@@ -536,7 +542,13 @@ describe('getDiagnostics', () => {
       [
         {
           "category": "error",
-          "text": "\`dtsOutDir\` in <rootDir>/tsconfig.json must be a string.",
+          "fileName": "<rootDir>/tsconfig.json",
+          "length": 1,
+          "start": {
+            "column": 49,
+            "line": 1,
+          },
+          "text": "\`dtsOutDir\` must be a string.",
         },
         {
           "category": "error",
