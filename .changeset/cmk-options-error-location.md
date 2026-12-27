@@ -1,6 +1,6 @@
 ---
-'@css-modules-kit/core-strada': patch
-'@css-modules-kit/codegen': patch
+'@css-modules-kit/core-strada': minor
+'@css-modules-kit/codegen': minor
 ---
 
-fix: report the location of invalid `cmkOptions` values in tsconfig.json
+feat: report the location of invalid `cmkOptions` values in tsconfig.json
