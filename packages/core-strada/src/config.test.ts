@@ -387,21 +387,70 @@ describe('readConfigFile', () => {
         'tsconfig.json': `{ "cmkOptions": { "${option}": 1 } }`,
       });
       expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
-        {
-          category: 'error',
-          text: `\`${option}\` in ${iff.paths['tsconfig.json']} must be a boolean.`,
-        },
+        expect.objectContaining({ category: 'error', text: `\`${option}\` must be a boolean.` }),
       ]);
     });
     test('reports an error if `dtsOutDir` is not a string', async () => {
       const iff = await createIFF({
-        'tsconfig.json': '{ "cmkOptions": { "dtsOutDir": 1 } }',
+        'tsconfig.json': dedent`
+          {
+            "cmkOptions": {
+              "dtsOutDir": 123
+            }
+          }
+        `,
       });
       expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
         {
+          file: { fileName: iff.paths['tsconfig.json'], text: await iff.readFile('tsconfig.json') },
+          start: { line: 3, column: 18 },
+          length: 3,
           category: 'error',
-          text: `\`dtsOutDir\` in ${iff.paths['tsconfig.json']} must be a string.`,
+          text: '`dtsOutDir` must be a string.',
         },
+      ]);
+    });
+    test('reports the location of the last value if an option is duplicated', async () => {
+      const iff = await createIFF({
+        'tsconfig.json': dedent`
+          {
+            "cmkOptions": { "enabled": 1 },
+            "cmkOptions": {
+              "enabled": 1,
+              "enabled": 1
+            }
+          }
+        `,
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        expect.objectContaining({ start: { line: 5, column: 16 }, length: 1 }),
+      ]);
+    });
+    test('reports the location of invalid options in a tsconfig with JSON syntax errors', async () => {
+      const iff = await createIFF({
+        'tsconfig.json': dedent`
+          {
+            "include": ["src"]
+            //                ^ error: ',' is missing
+            "cmkOptions": {
+              "enabled": 1,
+              "dtsOutDir":
+              //          ^ error: value is missing
+            }
+          }
+        `,
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        expect.objectContaining({ start: { line: 5, column: 16 }, length: 1, text: '`enabled` must be a boolean.' }),
+        expect.objectContaining({ start: { line: 6, column: 17 }, length: 0, text: '`dtsOutDir` must be a string.' }),
+      ]);
+    });
+    test('reports the start of the file if the root of tsconfig is an array', async () => {
+      const iff = await createIFF({
+        'tsconfig.json': '[{ "cmkOptions": { "enabled": 1 } }]',
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        expect.objectContaining({ start: { line: 1, column: 1 }, length: 0 }),
       ]);
     });
     // NOTE: The errors for `include` and `exclude` are reported by `tsc` or `tsserver`.
@@ -462,14 +511,14 @@ describe('readConfigFile', () => {
       expect(readConfigFile(iff.rootDir)).toStrictEqual(
         expect.objectContaining({
           diagnostics: [
-            {
-              category: 'error',
-              text: `\`dtsOutDir\` in ${iff.paths['tsconfig.base.json']} must be a string.`,
-            },
-            {
-              category: 'error',
-              text: `\`arbitraryExtensions\` in ${iff.paths['tsconfig.json']} must be a boolean.`,
-            },
+            expect.objectContaining({
+              file: expect.objectContaining({ fileName: iff.paths['tsconfig.base.json'] }),
+              text: '`dtsOutDir` must be a string.',
+            }),
+            expect.objectContaining({
+              file: expect.objectContaining({ fileName: iff.paths['tsconfig.json'] }),
+              text: '`arbitraryExtensions` must be a boolean.',
+            }),
           ],
         }),
       );
@@ -481,10 +530,21 @@ describe('readConfigFile', () => {
         'tsconfig.json': '{ "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"] }',
       });
       expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
-        {
-          category: 'error',
-          text: `\`dtsOutDir\` in ${iff.paths['tsconfig.base2.json']} must be a string.`,
-        },
+        expect.objectContaining({
+          file: expect.objectContaining({ fileName: iff.paths['tsconfig.base2.json'] }),
+          text: '`dtsOutDir` must be a string.',
+        }),
+      ]);
+    });
+    test('reports the same error at the same location in different tsconfigs separately', async () => {
+      const iff = await createIFF({
+        'tsconfig.base1.json': '{ "cmkOptions": { "dtsOutDir": 1 } }',
+        'tsconfig.base2.json': '{ "cmkOptions": { "dtsOutDir": 1 } }',
+        'tsconfig.json': '{ "extends": ["./tsconfig.base1.json", "./tsconfig.base2.json"] }',
+      });
+      expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
+        expect.objectContaining({ file: expect.objectContaining({ fileName: iff.paths['tsconfig.base1.json'] }) }),
+        expect.objectContaining({ file: expect.objectContaining({ fileName: iff.paths['tsconfig.base2.json'] }) }),
       ]);
     });
   });

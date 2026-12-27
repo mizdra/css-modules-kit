@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@css-modules-kit/core';
+import type { Diagnostic, DiagnosticWithLocation } from '@css-modules-kit/core';
 import ts from 'typescript';
 import { TsConfigFileNotFoundError } from './error.js';
 import { basename, dirname, join, relative, resolve } from './path.js';
@@ -89,7 +89,7 @@ interface UnnormalizedRawConfig {
  */
 interface ParsedRawData {
   config: UnnormalizedRawConfig;
-  diagnostics: Diagnostic[];
+  diagnostics: DiagnosticWithLocation[];
 }
 
 function findTsConfigFile(project: string): string | undefined {
@@ -98,6 +98,34 @@ function findTsConfigFile(project: string): string | undefined {
     : ts.findConfigFile(dirname(project), ts.sys.fileExists.bind(ts.sys), basename(project));
   if (!configFile) return undefined;
   return resolve(configFile);
+}
+
+function findPropertyValue(node: ts.Expression | undefined, name: string): ts.Expression | undefined {
+  if (!node || !ts.isObjectLiteralExpression(node)) return undefined;
+  return node.properties
+    .filter((property) => ts.isPropertyAssignment(property))
+    .findLast(({ name: key }) => (ts.isStringLiteral(key) || ts.isIdentifier(key)) && key.text === name)?.initializer;
+}
+
+function createOptionTypeDiagnostic(
+  tsConfigSourceFile: ts.TsConfigSourceFile,
+  optionName: string,
+  expectedType: 'boolean' | 'string',
+): DiagnosticWithLocation {
+  const cmkOptions = findPropertyValue(tsConfigSourceFile.statements[0]?.expression, 'cmkOptions');
+  const value = findPropertyValue(cmkOptions, optionName);
+  // The value is not found if tsconfig has an invalid structure that TypeScript tolerates (e.g. the root is an array).
+  // In that case, the diagnostic points to the start of the file.
+  const start = value?.getStart(tsConfigSourceFile) ?? 0;
+  const end = value?.getEnd() ?? 0;
+  const { line, character } = tsConfigSourceFile.getLineAndCharacterOfPosition(start);
+  return {
+    file: { fileName: tsConfigSourceFile.fileName, text: tsConfigSourceFile.text },
+    start: { line: line + 1, column: character + 1 },
+    length: end - start,
+    category: 'error',
+    text: `\`${optionName}\` must be a ${expectedType}.`,
+  };
 }
 
 function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, basePath: string): ParsedRawData {
@@ -129,10 +157,7 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
       if (typeof raw.cmkOptions.enabled === 'boolean') {
         result.config.enabled = raw.cmkOptions.enabled;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`enabled\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'enabled', 'boolean'));
       }
     }
     if ('dtsOutDir' in raw.cmkOptions) {
@@ -141,74 +166,49 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
           ? raw.cmkOptions.dtsOutDir
           : relative(basePath, join(dirname(tsConfigSourceFile.fileName), raw.cmkOptions.dtsOutDir));
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`dtsOutDir\` in ${tsConfigSourceFile.fileName} must be a string.`,
-          // MEMO: Location information can be obtained from `tsConfigSourceFile.statements`, but this is complicated and will be omitted.
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'dtsOutDir', 'string'));
       }
     }
     if ('arbitraryExtensions' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.arbitraryExtensions === 'boolean') {
         result.config.arbitraryExtensions = raw.cmkOptions.arbitraryExtensions;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`arbitraryExtensions\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-          // MEMO: Location information can be obtained from `tsConfigSourceFile.statements`, but this is complicated and will be omitted.
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'arbitraryExtensions', 'boolean'));
       }
     }
     if ('animation' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.animation === 'boolean') {
         result.config.animation = raw.cmkOptions.animation;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`animation\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'animation', 'boolean'));
       }
     }
     if ('dashedIdents' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.dashedIdents === 'boolean') {
         result.config.dashedIdents = raw.cmkOptions.dashedIdents;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`dashedIdents\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'dashedIdents', 'boolean'));
       }
     }
     if ('container' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.container === 'boolean') {
         result.config.container = raw.cmkOptions.container;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`container\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'container', 'boolean'));
       }
     }
     if ('namedExports' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.namedExports === 'boolean') {
         result.config.namedExports = raw.cmkOptions.namedExports;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`namedExports\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-          // MEMO: Location information can be obtained from `tsConfigSourceFile.statements`, but this is complicated and will be omitted.
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'namedExports', 'boolean'));
       }
     }
     if ('prioritizeNamedImports' in raw.cmkOptions) {
       if (typeof raw.cmkOptions.prioritizeNamedImports === 'boolean') {
         result.config.prioritizeNamedImports = raw.cmkOptions.prioritizeNamedImports;
       } else {
-        result.diagnostics.push({
-          category: 'error',
-          text: `\`prioritizeNamedImports\` in ${tsConfigSourceFile.fileName} must be a boolean.`,
-          // MEMO: Location information can be obtained from `tsConfigSourceFile.statements`, but this is complicated and will be omitted.
-        });
+        result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'prioritizeNamedImports', 'boolean'));
       }
     }
   }
@@ -295,6 +295,16 @@ function parseTsConfigFileWithExtends(
   };
 }
 
+function uniqueDiagnostics(diagnostics: DiagnosticWithLocation[]): DiagnosticWithLocation[] {
+  const map = new Map(
+    diagnostics.map((diagnostic) => {
+      const { file, start, text } = diagnostic;
+      return [JSON.stringify([file.fileName, start.line, start.column, text]), diagnostic];
+    }),
+  );
+  return [...map.values()];
+}
+
 const configDirTemplate = /^\$\{configDir\}/iu;
 // https://github.com/microsoft/TypeScript/blob/7b8cb3bdf82f400642b73173f941335775d6f730/src/compiler/commandLineParser.ts#L3300
 function startsWithConfigDirTemplate(path: string) {
@@ -344,6 +354,6 @@ export function readConfigFile(project: string): CMKConfig {
     configFileName,
     compilerOptions,
     wildcardDirectories,
-    diagnostics: [...new Map(diagnostics.map((diagnostic) => [diagnostic.text, diagnostic])).values()],
+    diagnostics: uniqueDiagnostics(diagnostics),
   };
 }
