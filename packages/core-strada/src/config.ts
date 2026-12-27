@@ -100,6 +100,13 @@ function findTsConfigFile(project: string): string | undefined {
   return resolve(configFile);
 }
 
+function findRootObject(tsConfigSourceFile: ts.TsConfigSourceFile): ts.Expression | undefined {
+  const root = tsConfigSourceFile.statements[0]?.expression;
+  // If tsconfig has an extra closing brace, the root is parsed as an array. TypeScript reads the first object in it.
+  if (root && ts.isArrayLiteralExpression(root)) return root.elements.find(ts.isObjectLiteralExpression);
+  return root;
+}
+
 function findPropertyValue(node: ts.Expression | undefined, name: string): ts.Expression | undefined {
   if (!node || !ts.isObjectLiteralExpression(node)) return undefined;
   return node.properties
@@ -112,9 +119,9 @@ function createOptionTypeDiagnostic(
   optionName: string,
   expectedType: 'boolean' | 'string',
 ): DiagnosticWithLocation {
-  const cmkOptions = findPropertyValue(tsConfigSourceFile.statements[0]?.expression, 'cmkOptions');
+  const cmkOptions = findPropertyValue(findRootObject(tsConfigSourceFile), 'cmkOptions');
   const value = findPropertyValue(cmkOptions, optionName);
-  // The value is not found if tsconfig has an invalid structure that TypeScript tolerates (e.g. the root is an array).
+  // The value is not found if tsconfig has an invalid structure that TypeScript tolerates (e.g. the key is `["enabled"]`).
   // In that case, the diagnostic points to the start of the file.
   const start = value?.getStart(tsConfigSourceFile) ?? 0;
   const end = value?.getEnd() ?? 0;

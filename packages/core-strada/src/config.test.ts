@@ -445,12 +445,17 @@ describe('readConfigFile', () => {
         expect.objectContaining({ start: { line: 6, column: 17 }, length: 0, text: '`dtsOutDir` must be a string.' }),
       ]);
     });
-    test('reports the start of the file if the root of tsconfig is an array', async () => {
+    test('reports the location of an invalid option in a tsconfig with an extra closing brace', async () => {
       const iff = await createIFF({
-        'tsconfig.json': '[{ "cmkOptions": { "enabled": 1 } }]',
+        'tsconfig.json': dedent`
+          {
+            "cmkOptions": { "enabled": 1 }
+          }
+          }
+        `,
       });
       expect(readConfigFile(iff.rootDir).diagnostics).toStrictEqual([
-        expect.objectContaining({ start: { line: 1, column: 1 }, length: 0 }),
+        expect.objectContaining({ start: { line: 2, column: 30 }, length: 1 }),
       ]);
     });
     // NOTE: The errors for `include` and `exclude` are reported by `tsc` or `tsserver`.
