@@ -121,8 +121,8 @@ function createOptionTypeDiagnostic(
 ): DiagnosticWithLocation {
   const cmkOptions = findPropertyValue(findRootObject(tsConfigSourceFile), 'cmkOptions');
   const value = findPropertyValue(cmkOptions, optionName);
-  // The value is not found if tsconfig has an invalid structure that TypeScript tolerates (e.g. the key is `["enabled"]`).
-  // In that case, the diagnostic points to the start of the file.
+  // `raw` may contain options that `findPropertyValue` cannot find, such as `["enabled"]: 1`.
+  // For those, the diagnostic points to the start of the file.
   const start = value?.getStart(tsConfigSourceFile) ?? 0;
   const end = value?.getEnd() ?? 0;
   const { line, character } = tsConfigSourceFile.getLineAndCharacterOfPosition(start);
