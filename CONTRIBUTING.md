@@ -143,3 +143,7 @@ Merging a pull request titled "Version Packages" will trigger a release.
 After that, approve the staged packages on npmjs.com to publish them.
 
 - https://www.npmjs.com/settings/~/staged-packages
+
+Finally, approve the deployment to the `marketplace` environment in the Release workflow run to publish the VS Code extension.
+
+- https://github.com/mizdra/css-modules-kit/actions/workflows/release.yml

@@ -6,29 +6,101 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  id-token: write # Required for npm trusted publishing with OIDC
-  contents: write # Required for changesets/action
-  pull-requests: write # Required for changesets/action
+permissions: {} # Each job declares only the permissions it needs
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Packages are built only in the `build` job, which has no credentials to publish or push.
+# The publish jobs upload its artifacts as they are, so do not add build steps or caches to them.
 jobs:
-  release:
-    name: Release
+  select-mode:
+    name: Select Mode
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: 26
+      - id: select-mode
+        uses: changesets/action/select-mode@v2.2.0
+
+  version:
+    name: Create Release Pull Request
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'version'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write # Required to push the release branch
+      pull-requests: write # Required to create the release pull request
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: 26
+      - uses: changesets/action/version@v2.2.0
+        with:
+          script: vp run version
+
+  build:
+    name: Build
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: 26
       - run: vp run build
-      - name: Create Release Pull Request or Publish to npm
-        id: changesets
-        uses: changesets/action@v2.2.0
+      - name: Pack npm packages
+        id: pack
+        uses: changesets/action/pack@v2.2.0
         with:
-          version-script: vp run version
-          publish-script: vp exec changeset publish
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+      - name: Pack the VS Code extension
+        run: vp exec vsce package --out "$RUNNER_TEMP/css-modules-kit-vscode.vsix"
+        working-directory: packages/vscode
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: vscode-extension
+          path: ${{ runner.temp }}/css-modules-kit-vscode.vsix
+          if-no-files-found: error
+
+  publish-npm:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      id-token: write # Required for npm trusted publishing with OIDC
+      contents: write # Required to create git tags and the GitHub Release
+      pull-requests: read # Required to read the release pull request
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: 26
+      - name: Publish to npm
+        id: changesets
+        uses: changesets/action/publish@v2.2.0
+        with:
+          pack-dir-artifact-id: ${{ needs.build.outputs.pack-dir-artifact-id }}
           create-github-releases: false # Created by the next step
         env:
           NPM_CONFIG_PROVENANCE: true
@@ -46,13 +118,28 @@ jobs:
           read -r timestamp datetime < <(date -u +'%s%3N %Y-%m-%dT%H:%MZ')
           gh release create "release-$timestamp" --target "$GITHUB_SHA" \
             --title "Release $datetime" --notes-file "$RUNNER_TEMP/notes.md"
-      - run: vp exec vsce publish --no-git-tag-version --skip-duplicate
-        if: steps.changesets.outputs.has-changesets == 'false'
-        working-directory: packages/vscode
+
+  publish-extension:
+    name: Publish the VS Code extension
+    needs: build # Not `publish-npm`, so that a failure there does not block the extension
+    runs-on: ubuntu-24.04-arm
+    environment: marketplace # Holds VSCE_PAT and OVSX_PAT, and requires an approval
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: vscode-extension
+          path: ${{ runner.temp }}
+      - run: vp exec vsce publish --packagePath "$RUNNER_TEMP/css-modules-kit-vscode.vsix" --skip-duplicate
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      - run: vp exec ovsx publish --skip-duplicate
-        if: steps.changesets.outputs.has-changesets == 'false'
-        working-directory: packages/vscode
+      - run: vp exec ovsx publish "$RUNNER_TEMP/css-modules-kit-vscode.vsix" --skip-duplicate
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
