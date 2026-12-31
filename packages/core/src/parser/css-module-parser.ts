@@ -128,7 +128,8 @@ function collectTokens(ast: Root, animation: boolean, dashedIdents: boolean, con
         localTokens.push(...parseContainerProp(node));
       } else if (isComposesProp(node.prop)) {
         tokenReferences.push(...parseComposesProp(node));
-      } else if (dashedIdents) {
+      }
+      if (dashedIdents) {
         const { localTokens: tokens, references } = parseDashedIdentDecl(node);
         localTokens.push(...tokens);
         tokenReferences.push(...references);
