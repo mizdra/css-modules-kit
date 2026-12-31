@@ -106,14 +106,14 @@ function parseValueImporter(atValue: AtRule, nodes: postcssValueParser.Node[]): 
 function parseValueDeclaration(atValue: AtRule, nodes: postcssValueParser.Node[]): ParseAtValueResult {
   const nameNode = nodes.find((node) => node.type !== 'space');
   if (nameNode === undefined || nameNode.type !== 'word') {
+    const start = atValue.source!.start!;
+    // PostCSS does not set `end` when the text ends with `@value`.
+    const end = atValue.source!.end;
     return {
       diagnostics: [
         {
-          start: {
-            line: atValue.source!.start!.line,
-            column: atValue.source!.start!.column,
-          },
-          length: atValue.source!.end!.offset - atValue.source!.start!.offset,
+          start: { line: start.line, column: start.column },
+          length: end ? end.offset - start.offset : atValue.toString().length,
           text: `\`${atValue.toString()}\` is a invalid syntax.`,
           category: 'error',
         },
