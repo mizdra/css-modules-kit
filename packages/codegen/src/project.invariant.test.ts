@@ -41,6 +41,8 @@ const changes: { path: string; text?: string }[] = [
     text: '@import "./b.module.css";\n@value c_1 from "@/c.module.css";\n.a_1 { composes: b_1 missing; }',
   },
   { path: 'src/removed.module.css' },
+  { path: 'src/e.module.css' },
+  { path: 'src/e.module.css', text: dependentFiles['external token reference'].text.replace('e_1', 'e_2') },
 ];
 
 test('returns the same results as a new project after each change', async () => {
@@ -83,4 +85,23 @@ test('returns the same results as a new project after each change', async () => 
   }
   // `a_2`, `f_1`, `missing` and `./removed.module.css` do not exist.
   expect(results.outputs).toHaveLength(8);
+});
+
+test('changes the generated file if one of the boolean options changes', async () => {
+  async function run(cmkOptions: Record<string, boolean>) {
+    const iff = await createIFF({
+      'tsconfig.json': JSON.stringify({ cmkOptions }),
+      'a.module.css': '@keyframes a {} .b { --c: red; container-name: d; }',
+    });
+    const project = createProject({ project: iff.rootDir });
+    await project.emitDtsFiles();
+    const [path] = await readdir(iff.join('generated'));
+    return { config: project.config, dtsFile: { path, text: await readFile(iff.join('generated', path!), 'utf-8') } };
+  }
+  const { config, dtsFile } = await run({});
+  for (const [name, value] of Object.entries(config)) {
+    // `createProject` ignores `enabled`, and only ts-plugin uses `prioritizeNamedImports`.
+    if (typeof value !== 'boolean' || name === 'enabled' || name === 'prioritizeNamedImports') continue;
+    expect((await run({ [name]: !value })).dtsFile, name).not.toStrictEqual(dtsFile);
+  }
 });
