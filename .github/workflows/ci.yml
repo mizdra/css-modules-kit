@@ -67,7 +67,6 @@ jobs:
             node_modules/.vite/vitest
             packages/*/dist
             packages/*/tsconfig.build.tsbuildinfo
-            tsconfig.tsbuildinfo
           key: test-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-stylelint-${{ matrix.stylelint-version }}-${{ github.sha }}
           restore-keys: test-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-stylelint-${{ matrix.stylelint-version }}
       - run: vp test
@@ -91,7 +90,6 @@ jobs:
           path: |
             packages/*/dist
             packages/*/tsconfig.build.tsbuildinfo
-            tsconfig.tsbuildinfo
           key: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-${{ github.sha }}
           restore-keys: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}
       - uses: actions/cache@v6.1.0
