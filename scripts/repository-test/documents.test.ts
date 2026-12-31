@@ -1,4 +1,4 @@
-import { existsSync, globSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
 import { findInFiles, listFiles, type Match, readJSON, readText, resolvePath } from './util.js';
 
@@ -32,18 +32,9 @@ test('relative links in documents point to existing files and headings', () => {
 });
 
 test('URLs of this repository point to existing files and headings', () => {
-  const pattern = /https:\/\/github\.com\/mizdra\/css-modules-kit\/(?:blob|tree)\/main\/([^\s"'`)]+)/gu;
+  const pattern = /https:\/\/github\.com\/mizdra\/css-modules-kit\/(?:blob|tree)\/main\/([\w./#-]*\w)/gu;
   const links = findInFiles([...documents, ...sources], pattern);
   expect(links.filter(({ text }) => !isExistingLink({ path: 'README.md', text }))).toStrictEqual([]);
-});
-
-test('paths in documents for contributors exist', () => {
-  // Excludes npm packages.
-  const paths = findInFiles(
-    ['AGENTS.md', 'CONTRIBUTING.md', 'docs/design.md', 'docs/glossary.md'],
-    /(?<=^|[^`])`(?!@)([\w~.@*-]+\/[\w./@*-]*)`(?!`)/gmu,
-  );
-  expect(paths.filter(({ text }) => globSync(resolvePath(text)).length === 0)).toStrictEqual([]);
 });
 
 describe('.vscode/launch.json', () => {

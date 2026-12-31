@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 // oxlint-disable-next-line no-restricted-imports
 import { resolve } from 'node:path';
 import ts from 'typescript';
@@ -16,7 +16,9 @@ export function resolvePath(...paths: string[]): string {
  */
 export function listFiles(...globs: string[]): string[] {
   const args = ['ls-files', '--error-unmatch', ...globs.map((glob) => `:(glob)${glob}`)];
-  return execFileSync('git', args, { cwd: rootDir, encoding: 'utf8' }).trimEnd().split('\n');
+  const files = execFileSync('git', args, { cwd: rootDir, encoding: 'utf8' }).trimEnd().split('\n');
+  // Git lists a removed file until the change is staged.
+  return files.filter((file) => existsSync(resolvePath(file)));
 }
 
 export function readText(path: string): string {

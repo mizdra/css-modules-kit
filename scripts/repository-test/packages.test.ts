@@ -62,7 +62,9 @@ describe.each(packages)('$dir', ({ dir, manifest }) => {
       ([, path]) => path!,
     );
     expect(paths).not.toHaveLength(0);
-    expect(paths.filter((path) => !existsSync(resolvePath(dir, path)))).toStrictEqual([]);
+    // `dist` may contain the files built from removed sources. `tsc` does not delete them, and CI caches `dist`.
+    const sources = paths.map((path) => path.replace(/^dist\/(.+?)(?:\.d)?\.([cm]?)[jt]s$/u, 'src/$1.$2ts'));
+    expect(sources.filter((path) => !existsSync(resolvePath(dir, path)))).toStrictEqual([]);
     const { files = [''] } = manifest;
     expect(paths.filter((path) => !files.some((file) => path.startsWith(file)))).toStrictEqual([]);
   });
@@ -110,6 +112,7 @@ describe('packages/vscode', () => {
       packageManager: PackageManager.None,
     });
     expect(files).toContain('package.json');
-    expect(files.filter((file) => !/^(?:(?:dist|image|schemas)\/.*|[\w.]+)$/u.test(file))).toStrictEqual([]);
+    const pattern = /^(?:(?:dist|image|schemas)\/.*|package\.json|LICENSE|README\.md|CHANGELOG\.md)$/u;
+    expect(files.filter((file) => !pattern.test(file))).toStrictEqual([]);
   });
 });
