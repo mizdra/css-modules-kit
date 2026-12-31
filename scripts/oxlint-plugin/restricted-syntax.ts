@@ -12,30 +12,26 @@ export const restrictedSyntaxInSource: RestrictedSyntax[] = [
   },
   {
     selector:
-      'Literal[regex.flags=/[gy]/]:not(CallExpression[callee.property.name=/^(matchAll|replace|replaceAll|split)$/] > Literal)',
+      'Literal[regex.flags=/[gy]/]:not(CallExpression[callee.property.name=/^(match|matchAll|replace|replaceAll|split)$/] > Literal)',
     message:
       '`exec` and `test` of a RegExp with the `g` or `y` flag start from `lastIndex` of the previous call. Pass the RegExp directly to `matchAll` or `replaceAll`.',
   },
   {
-    selector: "CallExpression[callee.property.name='resolveModuleName'][arguments.2.type='ObjectExpression']",
-    message: 'Pass the original compiler options. TypeScript also reads the options that are not listed here.',
-  },
-  {
-    selector:
-      "SpreadElement:matches([argument.callee.name='getCompilationSettings'], [argument.callee.property.name='getCompilationSettings'])",
+    selector: "AssignmentExpression[left.property.name='getCompilationSettings'] SpreadElement",
     message: 'A copy does not have the non-enumerable properties such as `configFile`. Use `Proxy`.',
   },
   {
     selector:
-      "FunctionDeclaration[returnType.typeAnnotation.objectType.typeName.right.name='LanguageService'] > BlockStatement > ReturnStatement > :function:not([params.0.type='RestElement'])",
-    message: 'Take `...args` and pass it to the original method. TypeScript adds parameters in minor versions.',
+      "FunctionDeclaration[returnType.typeAnnotation.objectType.typeName.right.name='LanguageService'] > BlockStatement > ReturnStatement > :function:not(:has(CallExpression > SpreadElement[argument.name=/^(args|rest)$/]))",
+    message:
+      'Pass all arguments to the original method with `...args` or `...rest`. TypeScript adds parameters in minor versions.',
   },
 ];
 
+const nodeProperty = '/^(name|prop|unit|value)$/';
 export const restrictedSyntaxInParser: RestrictedSyntax[] = [
   {
-    selector:
-      'BinaryExpression[right.value=/^-?[a-z]/]:matches([left.name=/^(name|prop|unit|value)$/], [left.property.name=/^(name|prop|unit|value)$/])',
+    selector: `BinaryExpression[right.value=/^-?[a-z]/]:matches([left.name=${nodeProperty}], [left.property.name=${nodeProperty}], [left.expression.property.name=${nodeProperty}])`,
     message: 'CSS keywords are case-insensitive. Call `.toLowerCase()` before comparing.',
   },
 ];

@@ -19,6 +19,10 @@ const restrictedImports = {
       name: 'node:buffer',
       message: 'Use Uint8Array instead.',
     },
+    {
+      name: 'node:timers/promises',
+      message: 'Wait for a condition. A fixed time may not be enough on slow CI runners.',
+    },
   ],
   patterns: [
     {
@@ -116,7 +120,11 @@ export default defineConfig({
           'no-restricted-globals': [
             'error',
             ...restrictedGlobals,
-            { name: 'setTimeout', message: 'Use `vi.waitFor`. A fixed time may not be enough on slow CI runners.' },
+            {
+              name: 'setTimeout',
+              message:
+                'Wait for a condition, e.g. with `vi.waitFor`. A fixed time may not be enough on slow CI runners.',
+            },
           ],
         },
       },
@@ -131,6 +139,7 @@ export default defineConfig({
               patterns: [
                 {
                   group: ['**/src/**', '!**/src/test/**'],
+                  allowTypeImports: true,
                   message: 'Run the built files. Vitest does not load modules in the same way as Node.js.',
                 },
               ],
