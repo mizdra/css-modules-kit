@@ -1,8 +1,7 @@
 import type { Declaration } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type { DiagnosticWithDetachedLocation, TokenReference } from '../type.js';
-import { calcDeclValueLoc } from './util.js';
-import { VALID_IDENT_RE } from './util.js';
+import { calcDeclValueLoc, parseValue, VALID_IDENT_RE } from './util.js';
 
 const ANIMATION_NAME_PROP_RE = /^(?:-(?:webkit|moz|o|ms)-)?animation-name$/iu;
 const ANIMATION_PROP_RE = /^(?:-(?:webkit|moz|o|ms)-)?animation$/iu;
@@ -84,8 +83,7 @@ export function parseAnimationProp(decl: Declaration): ParseAnimationResult {
 function collectAnimationReferences(decl: Declaration, isReference: (word: string) => boolean): ParseAnimationResult {
   const references: TokenReference[] = [];
   const diagnostics: DiagnosticWithDetachedLocation[] = [];
-  const parsed = postcssValueParser(decl.value);
-  for (const node of parsed.nodes) {
+  for (const node of parseValue(decl)) {
     if (node.type === 'function') {
       // `global(name)`, `var(...)`, `env(...)`, and any other function are skipped.
       if (node.value.toLowerCase() !== 'local') continue;

@@ -1,6 +1,7 @@
 import type { AtRule } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type { DiagnosticWithDetachedLocation, Location } from '../type.js';
+import { parseValue } from './util.js';
 
 interface ValueDeclaration {
   type: 'declaration';
@@ -39,7 +40,7 @@ interface ParseAtValueResult {
  * MEMO: css-modules-kit does not support `@value` with variable module name (e.g., `@value a from moduleName;`) to simplify the implementation.
  */
 export function parseValueAtRule(atValue: AtRule): ParseAtValueResult {
-  const nodes = postcssValueParser(atValue.params).nodes;
+  const nodes = parseValue(atValue);
   if (isValueImporter(nodes)) {
     return parseValueImporter(atValue, nodes);
   }

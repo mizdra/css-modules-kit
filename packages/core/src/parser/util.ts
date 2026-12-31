@@ -1,5 +1,24 @@
-import type { Declaration } from 'postcss';
+import type { AtRule, Declaration } from 'postcss';
+import postcssValueParser from 'postcss-value-parser';
 import type { Location } from '../type.js';
+
+/**
+ * Parse the value of a declaration or the params of an at-rule as written in the source, so that `sourceIndex` of the
+ * nodes is an index into the source. Comments are parsed as spaces.
+ */
+export function parseValue(node: AtRule | Declaration): postcssValueParser.Node[] {
+  const [value, raw] = node.type === 'decl' ? [node.value, node.raws.value] : [node.params, node.raws.params];
+  // When a value contains comments and PostCSS removes them from `value`, PostCSS sets `raw` to keep the original.
+  // `raw` may be outdated in stylelint-plugin, because other Stylelint rules may rewrite only `value` with `--fix`.
+  let text = raw?.value === value ? raw.raw : value;
+  if (text.includes('/*')) {
+    postcssValueParser(text).walk(({ type, sourceIndex, sourceEndIndex }) => {
+      if (type !== 'comment') return;
+      text = text.slice(0, sourceIndex) + ' '.repeat(sourceEndIndex - sourceIndex) + text.slice(sourceEndIndex);
+    });
+  }
+  return postcssValueParser(text).nodes;
+}
 
 /**
  * Calculate the location of a range in the value of a declaration.

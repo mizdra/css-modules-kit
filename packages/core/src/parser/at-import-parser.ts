@@ -1,6 +1,7 @@
 import type { AtRule } from 'postcss';
 import postcssValueParser from 'postcss-value-parser';
 import type { Location } from '../type.js';
+import { parseValue } from './util.js';
 
 interface ParsedAtImport {
   from: string;
@@ -13,7 +14,7 @@ interface ParsedAtImport {
  * @returns The specifier of the imported file.
  */
 export function parseImportAtRule(atImport: AtRule): ParsedAtImport | undefined {
-  const firstNode = postcssValueParser(atImport.params).nodes[0];
+  const firstNode = parseValue(atImport)[0];
   if (firstNode === undefined) return undefined;
   if (firstNode.type === 'string') return convertParsedAtImport(atImport, firstNode);
   if (firstNode.type === 'function' && firstNode.value.toLowerCase() === 'url') {

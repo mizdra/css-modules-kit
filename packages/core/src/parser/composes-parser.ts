@@ -1,12 +1,12 @@
 import type { Declaration } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type {
   ExternalTokenReference,
   ExternalTokenReferenceEntry,
   LocalTokenReference,
   TokenReference,
 } from '../type.js';
-import { calcDeclValueLoc } from './util.js';
+import { calcDeclValueLoc, parseValue } from './util.js';
 
 const COMPOSES_PROP_RE = /^composes$/iu;
 
@@ -17,7 +17,7 @@ export function isComposesProp(prop: string): boolean {
 /** Parse a `composes` declaration and extract token references. */
 export function parseComposesProp(decl: Declaration): TokenReference[] {
   const references: TokenReference[] = [];
-  for (const item of splitByComma(postcssValueParser(decl.value).nodes)) {
+  for (const item of splitByComma(parseValue(decl))) {
     if (hasFromClause(item)) {
       const specifierNode = item.at(-1)!;
       // Items with `from global` do not produce token references.
