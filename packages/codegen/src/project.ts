@@ -152,13 +152,7 @@ export function createProject(args: ProjectArgs): Project {
       }
       throw new ReadCSSModuleFileError(fileName, error);
     }
-    return parseCSSModule(text, {
-      fileName,
-      animation: config.animation,
-      dashedIdents: config.dashedIdents,
-      container: config.container,
-      namedExports: config.namedExports,
-    });
+    return parseCSSModule(text, { ...config, fileName });
   }
 
   function getDiagnostics(): Diagnostic[] {

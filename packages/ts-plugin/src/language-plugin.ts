@@ -46,13 +46,7 @@ export function createCSSLanguagePlugin(
 
       const length = snapshot.getLength();
       const cssModuleCode = snapshot.getText(0, length);
-      const cssModule = parseCSSModule(cssModuleCode, {
-        fileName: scriptId,
-        animation: config.animation,
-        dashedIdents: config.dashedIdents,
-        container: config.container,
-        namedExports: config.namedExports,
-      });
+      const cssModule = parseCSSModule(cssModuleCode, { ...config, fileName: scriptId });
       // oxlint-disable-next-line prefer-const
       let { text, mapping, linkedCodeMapping } = generateDts(cssModule, {
         ...config,
