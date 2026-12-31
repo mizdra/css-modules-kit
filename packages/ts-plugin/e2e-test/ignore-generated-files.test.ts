@@ -31,6 +31,22 @@ test('excludes generated .d.ts files from module resolution even when listed in 
   ]);
 });
 
+test('resolves a module with rootDirs if `dtsOutDir` is the project directory', async () => {
+  const { iff } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON({
+      compilerOptions: { rootDirs: ['.', 'shared'] },
+      cmkOptions: { dtsOutDir: '.' },
+    }),
+    'index.ts': `import './a';`,
+    'shared/a.ts': 'export {};',
+  });
+  await tsserver.sendUpdateOpen({ openFiles: [{ file: iff.paths['index.ts'] }] });
+
+  const res = await tsserver.sendSemanticDiagnosticsSync({ file: iff.paths['index.ts'] });
+
+  expect(res.body).toStrictEqual([]);
+});
+
 // TODO: Exclude the generated files from the references. Rename Symbol also edits them.
 test.fails('excludes generated .d.ts files from the references through a path-aliased import specifier', async () => {
   const { iff, getFileLocation, getFileSpan } = await setupFixture({

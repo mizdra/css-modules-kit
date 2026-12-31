@@ -293,19 +293,24 @@ describe('runCMKInWatchMode', () => {
       expect(formatDiagnostics(loggerSpy.logDiagnostics.mock.calls[0]![0], iff.rootDir)).length(3);
     });
   });
-  test('watches only the directories that can contain CSS modules of the project', async () => {
-    const watchedDirectories = ['src', 'src/generated', 'generated_2', 'node_modules_2', 'excluded_2'];
-    const ignoredDirectories = ['generated', 'node_modules/package', 'src/node_modules/package', '.git'];
-    const iff = await createIFF({
-      'tsconfig.json': '{ "exclude": ["excluded"], "cmkOptions": { "enabled": true } }',
-      ...Object.fromEntries([...watchedDirectories, ...ignoredDirectories].map((path) => [`${path}/a.module.css`, ''])),
-    });
-    const watch = vi.spyOn(chokidar, 'watch');
-    watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), createLoggerSpy());
-    const [fsWatcher] = watch.mock.results.map(({ value }) => value as ReturnType<typeof chokidar.watch>);
-    const directories = Object.keys(fsWatcher!.getWatched()).map((path) => relative(iff.rootDir, path));
-    expect(directories.toSorted()).toStrictEqual(['', '..', ...watchedDirectories].toSorted());
-  });
+  test.each(['generated', '.'])(
+    'watches only the directories that can contain CSS modules of the project if `dtsOutDir` is `%s`',
+    async (dtsOutDir) => {
+      const watchedDirectories = ['src', 'src/generated', 'generated_2', 'node_modules_2', 'excluded_2'];
+      const ignoredDirectories = [dtsOutDir, 'node_modules/package', 'src/node_modules/package', '.git'];
+      const iff = await createIFF({
+        'tsconfig.json': JSON.stringify({ exclude: ['excluded'], cmkOptions: { enabled: true, dtsOutDir } }),
+        ...Object.fromEntries(
+          [...watchedDirectories, ...ignoredDirectories].map((path) => [`${path}/a.module.css`, '']),
+        ),
+      });
+      const watch = vi.spyOn(chokidar, 'watch');
+      watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), createLoggerSpy());
+      const [fsWatcher] = watch.mock.results.map(({ value }) => value as ReturnType<typeof chokidar.watch>);
+      const directories = Object.keys(fsWatcher!.getWatched()).map((path) => relative(iff.rootDir, path));
+      expect(directories.toSorted()).toStrictEqual(['', '..', ...watchedDirectories].toSorted());
+    },
+  );
   test('does not clear screen when preserveWatchOutput is true', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',

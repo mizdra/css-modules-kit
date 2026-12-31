@@ -53,14 +53,15 @@ const plugin = createLanguageServicePlugin((ts, info) => {
 
   // tsserver should report a "Cannot find module" error for import statements in CSS Modules that
   // do not exist. However, if `dtsOutDir` is included in `rootDirs` and old .d.ts files remain
-  // in `dtsOutDir`, the error will not be reported. Therefore, remove `dtsOutDir` from `rootDirs`.
+  // in `dtsOutDir`, the error will not be reported. Therefore, remove `dtsOutDir` from `rootDirs`
+  // unless `dtsOutDir` is the project directory, which also contains the source files.
   const getCompilationSettings = info.languageServiceHost.getCompilationSettings.bind(info.languageServiceHost);
   info.languageServiceHost.getCompilationSettings = () => {
     const settings = getCompilationSettings();
     return new Proxy(settings, {
       get(target, prop, receiver) {
         if (prop === 'rootDirs' && target.rootDirs) {
-          return target.rootDirs.filter((dir) => dir !== config.dtsOutDir);
+          return target.rootDirs.filter((dir) => dir !== config.dtsOutDir || dir === config.basePath);
         }
         return Reflect.get(target, prop, receiver) as unknown;
       },
