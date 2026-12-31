@@ -248,7 +248,7 @@ describe('ExportBuilder', () => {
     expect(getCSSModuleCalls).toBe(2);
   });
 
-  test('terminates on circular token importers and includes the tokens of both modules', async () => {
+  test('includes the tokens of both modules in the export record of each module when they import each other', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`
         .a_1 { color: red; }
@@ -260,14 +260,23 @@ describe('ExportBuilder', () => {
       `,
     });
     const exportBuilder = prepareExportBuilder();
-    const cssModule = readAndParseCSSModule(iff.paths['a.module.css'])!;
-    expect(exportBuilder.build(cssModule)).toMatchInlineSnapshot(`
-      {
-        "allTokens": [
-          "a_1",
-          "b_1",
-        ],
-      }
+    const moduleA = readAndParseCSSModule(iff.paths['a.module.css'])!;
+    const moduleB = readAndParseCSSModule(iff.paths['b.module.css'])!;
+    expect([exportBuilder.build(moduleA), exportBuilder.build(moduleB)]).toMatchInlineSnapshot(`
+      [
+        {
+          "allTokens": [
+            "a_1",
+            "b_1",
+          ],
+        },
+        {
+          "allTokens": [
+            "b_1",
+            "a_1",
+          ],
+        },
+      ]
     `);
   });
 });

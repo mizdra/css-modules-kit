@@ -18,24 +18,24 @@ export function createExportBuilder(host: ExportBuilderHost): ExportBuilder {
     const cached = cache.get(cssModule.fileName);
     if (cached) return cached;
 
-    // Set an empty record to prevent infinite loop
-    // when the module graph has circular dependencies.
-    cache.set(cssModule.fileName, { allTokens: [] });
+    const result: ExportRecord = { allTokens: [] };
+    // The loop also visits the modules added by its body. It visits each module once even if modules import each other.
+    const cssModules = new Map([[cssModule.fileName, cssModule]]);
+    for (const [fileName, { localTokens, tokenImporters }] of cssModules) {
+      result.allTokens.push(...localTokens.map((t) => t.name));
 
-    const result: ExportRecord = { allTokens: cssModule.localTokens.map((t) => t.name) };
+      for (const tokenImporter of tokenImporters) {
+        const from = host.resolver(tokenImporter.from, { request: fileName });
+        if (!from || !host.matchesPattern(from)) continue;
+        const imported = host.getCSSModule(from);
+        if (!imported) continue;
 
-    for (const tokenImporter of cssModule.tokenImporters) {
-      const from = host.resolver(tokenImporter.from, { request: cssModule.fileName });
-      if (!from || !host.matchesPattern(from)) continue;
-      const imported = host.getCSSModule(from);
-      if (!imported) continue;
-
-      const importedResult = build(imported);
-      if (tokenImporter.type === 'all') {
-        result.allTokens.push(...importedResult.allTokens);
-      } else {
-        for (const entry of tokenImporter.entries) {
-          result.allTokens.push(entry.localName ?? entry.name);
+        if (tokenImporter.type === 'all') {
+          cssModules.set(from, imported);
+        } else {
+          for (const entry of tokenImporter.entries) {
+            result.allTokens.push(entry.localName ?? entry.name);
+          }
         }
       }
     }
