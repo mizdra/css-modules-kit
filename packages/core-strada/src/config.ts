@@ -1,7 +1,7 @@
 import type { Diagnostic, DiagnosticWithLocation } from '@css-modules-kit/core';
 import ts from 'typescript';
 import { TsConfigFileNotFoundError } from './error.js';
-import { basename, dirname, join, relative, resolve } from './path.js';
+import { basename, dirname, relative, resolve } from './path.js';
 
 // https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3006
 const DEFAULT_INCLUDE_SPEC = '**/*';
@@ -173,7 +173,7 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
       if (typeof raw.cmkOptions.dtsOutDir === 'string') {
         result.config.dtsOutDir = startsWithConfigDirTemplate(raw.cmkOptions.dtsOutDir)
           ? raw.cmkOptions.dtsOutDir
-          : relative(basePath, join(dirname(tsConfigSourceFile.fileName), raw.cmkOptions.dtsOutDir));
+          : relative(basePath, resolve(dirname(tsConfigSourceFile.fileName), raw.cmkOptions.dtsOutDir));
       } else {
         result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'dtsOutDir', 'string'));
       }
@@ -325,7 +325,7 @@ function startsWithConfigDirTemplate(path: string) {
 
 // https://github.com/microsoft/TypeScript/blob/55423abe4d029017f19b6e4c32097591994836b4/src/compiler/commandLineParser.ts#L3299-L3328
 function getSubstitutedPath(path: string, basePath: string) {
-  return join(basePath, path.replace(configDirTemplate, './'));
+  return resolve(basePath, path.replace(configDirTemplate, './'));
 }
 
 /**
@@ -354,8 +354,7 @@ export function readConfigFile(project: string): CMKConfig {
     // ref: https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3102
     includes: (config.includes ?? [DEFAULT_INCLUDE_SPEC]).map((path) => getSubstitutedPath(path, basePath)),
     excludes: (config.excludes ?? []).map((path) => getSubstitutedPath(path, basePath)),
-    // `resolve` removes the trailing slash of `${configDir}/generated/`.
-    dtsOutDir: resolve(getSubstitutedPath(config.dtsOutDir ?? 'generated', basePath)),
+    dtsOutDir: getSubstitutedPath(config.dtsOutDir ?? 'generated', basePath),
     arbitraryExtensions: config.arbitraryExtensions ?? false,
     namedExports: config.namedExports ?? false,
     prioritizeNamedImports: config.prioritizeNamedImports ?? false,

@@ -2,6 +2,7 @@ import ts from 'typescript';
 import { expect, test } from 'vite-plus/test';
 import { readConfigFile } from './config.js';
 import { createMatchesPattern, getFileNamesByPattern } from './file.js';
+import { join } from './path.js';
 import { createIFF } from './test/fixture.js';
 
 interface TSConfig {
@@ -17,6 +18,9 @@ interface TSConfig {
 /** The tsconfigs of a project whose directory is `app`. */
 const examples: Record<string, Record<string, TSConfig>> = {
   'a tsconfig': { 'app/tsconfig.json': { include: ['src'], exclude: ['src/b.*'], outDir: './dist/', flag: true } },
+  'a tsconfig with an absolute path': {
+    'app/tsconfig.json': { outDir: join(import.meta.dirname, 'dist'), flag: true },
+  },
   'a tsconfig in a parent directory': { 'tsconfig.json': { include: ['app/src/*'], outDir: 'dist', flag: true } },
   'an extended tsconfig': {
     'app/tsconfig.json': { extends: '../base/tsconfig.json' },
