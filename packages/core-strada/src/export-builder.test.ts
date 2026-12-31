@@ -125,9 +125,7 @@ describe('ExportBuilder', () => {
       }
     `);
   });
-  // TODO: Include the entries. They are known without reading the imported file,
-  // but the current implementation skips them.
-  test.fails('includes the entries of a named token importer of an unmatched or unresolvable file', async () => {
+  test('includes the entries of a named token importer of an unmatched or unresolvable file', async () => {
     const iff = await createIFF({
       'a.module.css': dedent`
         @value unmatched_1 from './unmatched.module.css';
