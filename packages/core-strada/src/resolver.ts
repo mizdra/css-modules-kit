@@ -15,7 +15,8 @@ export function createResolver(
         if (fileName.endsWith('.d.css.ts')) {
           return ts.sys.fileExists(fileName.replace(/\.d\.css\.ts$/u, '.css'));
         }
-        return ts.sys.fileExists(fileName);
+        // Ignore the other candidates, such as the type definitions that were generated from a removed CSS module.
+        return fileName.endsWith('/package.json') && ts.sys.fileExists(fileName);
       },
     };
     const { resolvedModule } = ts.resolveModuleName(
