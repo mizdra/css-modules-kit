@@ -121,7 +121,9 @@ interface ParseRuleResult {
 
 function convertNodeToLocalSelector(rule: Rule, node: ClassOrIdNode): LocalSelector {
   // Add 1 to skip the leading `.` or `#`.
-  const start = rule.positionBy({ index: node.sourceIndex + 1 });
+  const index = node.sourceIndex + 1;
+  // `positionBy` does not return `offset` before PostCSS 8.5.4, which Stylelint 16 may use.
+  const start = { ...rule.positionBy({ index }), offset: rule.source!.start!.offset + index };
   /**
    * When there is a selector like `.\31 backslash`, `node.value` becomes `"1backslash"`.
    * In other words, it is the string after escape sequences have been interpreted.
