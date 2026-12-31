@@ -13,7 +13,7 @@ describe('commands in workflows and documents', () => {
   test('`vp run` runs existing scripts', () => {
     const manifests = listFiles('package.json', 'packages/*/package.json').map((path) => readJSON<Manifest>(path));
     const scripts = manifests.flatMap((manifest) => Object.keys(manifest.scripts ?? {}));
-    const commands = findInFiles(files, /\bvp run (?:(?:-F|--filter) \S+ |-\S+ )*(\w[\w:-]*)/gu);
+    const commands = findInFiles(files, /\bvp run (?:(?:-F|--filter) [^\s-]\S* |-\S+ )*(\w[\w:-]*)/gu);
     expect(commands.filter(({ text }) => !scripts.includes(text))).toStrictEqual([]);
   });
   test('`vp exec` runs the binaries of the dependencies', () => {
