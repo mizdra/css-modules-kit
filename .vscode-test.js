@@ -1,7 +1,8 @@
 import { defineConfig } from '@vscode/test-cli';
 
 const baseConfig = {
-  extensionDevelopmentPath: 'packages/vscode',
+  // CI sets `EXTENSION_PATH` to test the packaged extension.
+  extensionDevelopmentPath: process.env.EXTENSION_PATH ?? 'packages/vscode',
   version: process.env.VSCODE_VERSION ?? 'stable',
   mocha: {
     timeout: 30_000,
@@ -28,7 +29,20 @@ export default defineConfig([
   {
     ...baseConfig,
     label: 'request-forwarding-to-tsserver',
-    files: 'packages/vscode/vscode-test/request-forwarding-to-tsserver.test.ts',
+    files: [
+      'packages/vscode/vscode-test/request-forwarding-to-tsserver.test.ts',
+      'packages/vscode/vscode-test/language-features.invariant.test.ts',
+    ],
     workspaceFolder: 'packages/vscode/vscode-test/fixtures/multiple-tsconfig',
+  },
+  {
+    ...baseConfig,
+    label: 'typescript-7',
+    files: 'packages/vscode/vscode-test/typescript-7.test.ts',
+    workspaceFolder: 'packages/vscode/vscode-test/fixtures/typescript-7',
+    extensionDevelopmentPath: [
+      baseConfig.extensionDevelopmentPath,
+      'packages/vscode/vscode-test/fixtures/typescript-7/native-preview',
+    ],
   },
 ]);
