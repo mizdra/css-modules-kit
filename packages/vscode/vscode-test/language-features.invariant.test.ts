@@ -33,7 +33,12 @@ function findPositions(name: string): { fileName: string; offset: number }[] {
 }
 
 /** Renames the symbol at the position, and returns the contents of the files. */
-async function rename(fileName: string, offset: number, newName: string): Promise<Record<string, string>> {
+async function rename(
+  files: Record<string, string>,
+  fileName: string,
+  offset: number,
+  newName: string,
+): Promise<Record<string, string>> {
   const root = vscode.Uri.file((await createFixture(files)).rootDir);
   const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, fileName));
   const workspaceEdit = await vscode.commands.executeCommand<vscode.WorkspaceEdit>(
@@ -63,7 +68,7 @@ describe('Rename Symbol', () => {
     for (const { fileName, offset } of findPositions(name)) {
       it(`renames all occurrences of ${name} from ${fileName}:${offset}`, async () => {
         assert.deepEqual(
-          await rename(fileName, offset, newName),
+          await rename(files, fileName, offset, newName),
           Object.fromEntries(
             Object.entries(files).map((nameAndText) => nameAndText.map((text) => text.replaceAll(name, newName))),
           ),
@@ -72,9 +77,28 @@ describe('Rename Symbol', () => {
     }
   }
   it('does not edit other files from an import alias', async () => {
-    const contents = await rename('a.module.css', files['a.module.css'].indexOf('@/b.module.css'), 'c.module.css');
+    const contents = await rename(
+      files,
+      'a.module.css',
+      files['a.module.css'].indexOf('@/b.module.css'),
+      'c.module.css',
+    );
     assert.deepEqual(contents, { ...files, 'a.module.css': contents['a.module.css'] });
   });
+  for (const [namedExports, statement, renamedStatement] of [
+    [false, 'const { token } = styles;', 'const { renamed: token } = styles;'],
+    [true, `export { token } from './a.module.css';`, `export { renamed as token } from './a.module.css';`],
+  ] as const) {
+    it(`keeps the name of the variable or export in \`${statement}\``, async () => {
+      const files = {
+        'tsconfig.json': JSON.stringify({ cmkOptions: { enabled: true, namedExports } }),
+        'a.ts': `import styles from './a.module.css';\n${statement}\n`,
+        'a.module.css': '.token {}',
+      };
+      const contents = await rename(files, 'a.module.css', 1, 'renamed');
+      assert.equal(contents['a.ts'], files['a.ts'].replace(statement, renamedStatement));
+    });
+  }
 });
 
 describe('Document Link', () => {

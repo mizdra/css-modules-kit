@@ -104,7 +104,9 @@ export async function activate(context: vscode.ExtensionContext) {
             const document = await vscode.workspace.openTextDocument(location.fileName);
             const start = document.positionAt(location.textSpan.start);
             const end = document.positionAt(location.textSpan.start + location.textSpan.length);
-            edit.replace(vscode.Uri.file(location.fileName), new vscode.Range(start, end), newName);
+            // `prefixText` and `suffixText` keep the names of variables, such as `const { newName: oldName } = styles`.
+            const newText = `${location.prefixText ?? ''}${newName}${location.suffixText ?? ''}`;
+            edit.replace(vscode.Uri.file(location.fileName), new vscode.Range(start, end), newText);
           }
           return edit;
         },
