@@ -32,7 +32,7 @@ test('relative links in documents point to existing files and headings', () => {
 });
 
 test('URLs of this repository point to existing files and headings', () => {
-  const pattern = /https:\/\/github\.com\/mizdra\/css-modules-kit\/(?:blob|tree)\/main\/([\w./#-]*\w)/gu;
+  const pattern = /https:\/\/github\.com\/mizdra\/css-modules-kit\/(?:blob|tree)\/main\/([^\s"'`)${}]*[\w/-])/gu;
   const links = findInFiles([...documents, ...sources], pattern);
   expect(links.filter(({ text }) => !isExistingLink({ path: 'README.md', text }))).toStrictEqual([]);
 });
