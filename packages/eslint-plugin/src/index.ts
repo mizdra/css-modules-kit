@@ -16,6 +16,14 @@ const plugin = {
     recommended: {
       languageOptions: {
         customSyntax: {
+          types: {
+            // Example:
+            // - `animation-name: local(a), global(b);`
+            // - `@keyframes :global(a) {...}`
+            //
+            // ref: https://github.com/css-modules/postcss-modules-local-by-default/blob/38119276608ef14821797cfc0242b3c7dead69af/src/index.js
+            'keyframes-name': '| local(<custom-ident>) | global(<custom-ident>) | : global(<custom-ident>)',
+          },
           atrules: {
             value: {
               // Example:
@@ -32,7 +40,7 @@ const plugin = {
               //
               // ref: https://github.com/css-modules/postcss-icss-values/blob/acdf34a62cc2537a9507b1e9fd34db486e5cb0f8/test/test.js
               prelude:
-                '<custom-ident> :? <declaration-value>? | [ [ <custom-ident> [ as <custom-ident> ]? ]# from <string> ]',
+                '[ <custom-ident> | <dimension-token> ] :? <declaration-value>? | [ [ <custom-ident> [ as <custom-ident> ]? ]# from <string> ]',
             },
           },
           properties: {

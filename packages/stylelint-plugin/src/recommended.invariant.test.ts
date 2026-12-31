@@ -6,13 +6,14 @@ import recommendedConfig from './recommended.js';
 import { createIFF } from './test/fixture.js';
 
 /**
- * An example for each syntax that the recommended config defines, and class selectors at different positions.
+ * An example for each syntax that css-modules-kit adds to CSS, and class selectors at different positions.
  * `[|` and `|]` enclose the class names that are unused when a component is empty.
  */
 const examples = [
   '@value a: red;',
   '@value a:;',
   '@value a red;',
+  '@value 2xl: 1px;',
   '@value a from "./b.module.css";',
   '@value a, b as c from "./b.module.css";',
   '.[|a|] { composes: b; }',
@@ -21,6 +22,9 @@ const examples = [
   '.[|a|] { composes: global(b) c; }',
   '.[|a|] { composes: b from global; }',
   '.[|a|] { composes: b c from "./b.module.css", d from "./c.module.css"; }',
+  '.[|a|] { animation-name: local(b), global(c); }',
+  '.[|a|] { animation: 1s local(b), 1s global(c); }',
+  '@keyframes :global(a) { from { color: red; } }',
   '.[|a-b|], .[|a|]:hover .[|a|] { color: red; }',
   ':local(.[|a|]) :global(.b) { color: red; }',
   '@media (width > 1px) {\n  .[|a|] {\n    .[|b|] & { color: red; }\n  }\n}',
