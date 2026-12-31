@@ -84,9 +84,9 @@ export async function activate(context: vscode.ExtensionContext) {
             } satisfies CSSModulesKitRenameInfoRequest['arguments'],
           );
           const info = infoRes.success ? infoRes.body?.result : undefined;
-          if (info?.canRename && info.fileToRename) {
-            return buildFileRenameEdit(info.fileToRename, newName);
-          }
+          // If tsserver cannot rename the symbol, return undefined to fall back to standard CSS Language Server.
+          if (!info?.canRename) return undefined;
+          if (info.fileToRename) return buildFileRenameEdit(info.fileToRename, newName);
 
           const res = await vscode.commands.executeCommand<CSSModulesKitRenameResponse>(
             'typescript.tsserverRequest',
