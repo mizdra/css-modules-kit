@@ -6,6 +6,7 @@ import { createIFF } from './test/fixture.js';
 
 type CompilerOptions = {
   moduleResolution?: 'bundler';
+  moduleSuffixes?: string[];
   paths?: Record<string, string[]>;
   baseUrl?: string;
 };
@@ -25,6 +26,9 @@ describe('createResolver', async () => {
     'paths2/b.module.css': '',
     'node_modules/package/a.module.css': '',
     'node_modules/@scope/package/a.module.css': '',
+    'node_modules/package-with-main/package.json': '{ "main": "index.js", "style": "index.css" }',
+    'node_modules/package-with-main/index.js': '',
+    'node_modules/package-with-main/index.css': '',
     'package.json': '{ "imports": { "#*": "./*" } }',
   });
   const request = iff.paths['request.module.css'];
@@ -103,6 +107,17 @@ describe('createResolver', async () => {
     expect(resolve('@scope/package/a.module.css', { request })).toBe(
       iff.paths['node_modules/@scope/package/a.module.css'],
     );
+  });
+  test('resolves a specifier without `.css` if `moduleSuffixes` contains `.css`', () => {
+    const resolve = createResolver(normalizeCompilerOptions({ moduleSuffixes: ['.css', ''] }, iff.rootDir), undefined);
+    expect(resolve('./a.module', { request })).toBe(iff.paths['a.module.css']);
+    expect(resolve('./a.module.css', { request })).toBe(iff.paths['a.module.css']);
+    expect(resolve('./non-existent.module', { request })).toBe(undefined);
+  });
+  // Bundlers can resolve the specifier to the CSS file in the `style` field of package.json.
+  test('resolves the specifier of a package to its entry point for TypeScript', () => {
+    const resolve = createResolver(normalizeCompilerOptions({}, iff.rootDir), undefined);
+    expect(resolve('package-with-main', { request })).toBe(iff.paths['node_modules/package-with-main/index.js']);
   });
   // NOTE: css-modules-kit does not support the `~` prefix of css-loader.
   test('returns undefined for a specifier with the `~` prefix', () => {
