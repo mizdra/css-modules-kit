@@ -11,6 +11,7 @@ export const LANGUAGE_ID = 'css';
 export const CMK_DATA_KEY = Symbol('css-modules-kit-data');
 
 interface CSSModuleVirtualCode extends VirtualCode {
+  languageId: 'typescript';
   [CMK_DATA_KEY]: CSSModule;
 }
 
@@ -72,7 +73,7 @@ export function createCSSLanguagePlugin(
         // `linkedCodeMappings` are required to support navigation features for the imported tokens.
         linkedCodeMappings: [{ ...linkedCodeMapping, data: undefined }],
         [CMK_DATA_KEY]: cssModule,
-      };
+      } satisfies CSSModuleVirtualCode;
     },
     typescript: {
       extraFileExtensions: [

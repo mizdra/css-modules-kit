@@ -30,15 +30,6 @@ export function validateTokenName(name: string, options: ValidateTokenNameOption
 }
 
 /**
- * The syntax pattern for consuming tokens imported from CSS Module.
- * @example `styles.foo`, `styles['foo']`, `styles["foo"]`
- */
-// MEMO: The `xxxStyles.foo` format is not supported, because the css module file for current component file is usually imported with `styles`.
-//       It is sufficient to support only the `styles.foo` format.
-const TOKEN_CONSUMER_PATTERN =
-  /styles(?:\.([$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*)|\['([^']*?)'\]|\["([^"]*?)"\])/gu;
-
-/**
  * Returns the set of token names that are considered used.
  *
  * A token name is considered used if it is referenced from the component file
@@ -49,7 +40,12 @@ const TOKEN_CONSUMER_PATTERN =
  */
 export function findUsedTokenNames(componentText: string, root: Root): Set<string> {
   const usedClassNames = new Set<string>();
-  for (const match of componentText.matchAll(TOKEN_CONSUMER_PATTERN)) {
+  // MEMO: The `xxxStyles.foo` format is not supported, because the css module file for current component file is usually imported with `styles`.
+  //       It is sufficient to support only the `styles.foo` format.
+  const tokenConsumers = componentText.matchAll(
+    /styles(?:\.([$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*)|\['([^']*?)'\]|\["([^"]*?)"\])/gu,
+  );
+  for (const match of tokenConsumers) {
     const name = match[1] ?? match[2] ?? match[3];
     if (name) usedClassNames.add(name);
   }

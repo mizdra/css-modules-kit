@@ -372,9 +372,6 @@ importers:
       eslint:
         specifier: '>=9.0.0'
         version: 10.16.0(supports-color@10.2.2)
-      postcss-safe-parser:
-        specifier: ^7.1.0
-        version: 7.1.0(postcss@8.5.34)
 
   packages/stylelint-plugin:
     dependencies:

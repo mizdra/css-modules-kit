@@ -93,9 +93,10 @@ interface ParsedRawData {
 }
 
 function findTsConfigFile(project: string): string | undefined {
-  const configFile = ts.sys.directoryExists(project)
-    ? ts.findConfigFile(project, ts.sys.fileExists.bind(ts.sys), 'tsconfig.json')
-    : ts.findConfigFile(dirname(project), ts.sys.fileExists.bind(ts.sys), basename(project));
+  const [directory, fileName] = ts.sys.directoryExists(project)
+    ? [project, 'tsconfig.json']
+    : [dirname(project), basename(project)];
+  const configFile = ts.findConfigFile(directory, ts.sys.fileExists.bind(ts.sys), fileName);
   if (!configFile) return undefined;
   return resolve(configFile);
 }
@@ -297,7 +298,10 @@ function parseTsConfigFileWithExtends(
     .map((extendedFileName) => parseTsConfigFileWithExtends(extendedFileName, basePath, nextResolutionStack));
   return {
     ...parsedTsConfig,
-    config: Object.assign({}, ...bases.map((base) => base.config), parsedTsConfig.config),
+    config: [...bases, parsedTsConfig].reduce<UnnormalizedRawConfig>(
+      (merged, { config }) => ({ ...merged, ...config }),
+      {},
+    ),
     diagnostics: [...bases.flatMap((base) => base.diagnostics), ...parsedTsConfig.diagnostics],
   };
 }

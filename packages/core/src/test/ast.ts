@@ -1,8 +1,8 @@
 import type { AtRule, Declaration, Root, Rule } from 'postcss';
-import { parse } from 'postcss';
+import { parseCSS } from '../parser/css-parser.js';
 
 export function fakeRoot(text: string, from?: string): Root {
-  return parse(text, { from: from || '/test/test.css' });
+  return parseCSS(text, from || '/test/test.css');
 }
 
 export function fakeRules(root: Root): Rule[] {

@@ -2,7 +2,7 @@ import { isComponentFileName } from '@css-modules-kit/core';
 import { getCssModuleFileName } from '@css-modules-kit/core-strada';
 import type ts from 'typescript';
 
-export const createCssModuleFileRefactor = {
+const createCssModuleFileRefactor = {
   name: 'Create CSS Module file',
   description: 'Create CSS Module file',
   actions: [{ name: 'Create CSS Module file', description: 'Create CSS Module file for current file' }],

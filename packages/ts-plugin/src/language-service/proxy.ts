@@ -18,7 +18,7 @@ export function proxyLanguageService(
   matchesPattern: MatchesPattern,
   config: CMKConfig,
 ): ts.LanguageService {
-  const proxy: ts.LanguageService = Object.create(null);
+  const proxy = Object.create(null) as ts.LanguageService;
 
   for (const k of Object.keys(languageService) as (keyof ts.LanguageService)[]) {
     const x = languageService[k]!;

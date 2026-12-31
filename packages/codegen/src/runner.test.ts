@@ -10,9 +10,11 @@ import { fakeParsedArgs } from './test/faker.js';
 import { createIFF } from './test/fixture.js';
 import { createLoggerSpy } from './test/logger.js';
 
-async function sleep(ms: number): Promise<void> {
+/** Workaround for https://github.com/nodejs/node/issues/52601 and https://github.com/nodejs/node/issues/54450 */
+async function waitForFileSystemOnDarwin(): Promise<void> {
+  if (platform !== 'darwin') return;
   // oxlint-disable-next-line no-promise-executor-return
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  await new Promise((resolve) => setTimeout(resolve, 100));
 }
 
 describe('runCMK', () => {
@@ -198,13 +200,11 @@ describe('runCMKInWatchMode', () => {
       'src/a.module.css': '.a_1 { color: red; }',
     });
 
-    // Workaround for https://github.com/nodejs/node/issues/54450
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
 
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
 
     // Error when adding a file
     vi.spyOn(watcher.project, 'addFile').mockImplementationOnce(() => {
@@ -241,8 +241,7 @@ describe('runCMKInWatchMode', () => {
     });
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
     loggerSpy.logDiagnostics.mockClear();
 
     // Add a file
@@ -276,8 +275,7 @@ describe('runCMKInWatchMode', () => {
     });
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
     loggerSpy.logDiagnostics.mockClear();
 
     // Make rapid changes

@@ -1,21 +1,21 @@
 import dedent from 'dedent';
 import ts from 'typescript';
 import { describe, expect, test } from 'vite-plus/test';
-import {
-  CANNOT_FIND_NAME_ERROR_CODE,
-  PROPERTY_DOES_NOT_EXIST_ERROR_CODES,
-} from '../src/language-service/feature/code-fix.js';
 import { buildStylesImport, buildTSConfigJSON } from '../src/test/builder.js';
 import { setupFixture } from './test-util/fixture.js';
 import { formatPath, launchTsserver } from './test-util/tsserver.js';
+
+const CANNOT_FIND_NAME_ERROR_CODE = 2304;
+const PROPERTY_DOES_NOT_EXIST_ERROR_CODE = 2339;
+const PROPERTY_DOES_NOT_EXIST_DID_YOU_MEAN_ERROR_CODE = 2551;
 
 const tsserver = launchTsserver();
 
 describe.each([{ namedExports: false }, { namedExports: true }])('namedExports: $namedExports', ({ namedExports }) => {
   describe('fixMissingCSSRule', () => {
     test.each([
-      [PROPERTY_DOES_NOT_EXIST_ERROR_CODES[0], 'Property does not exist'],
-      [PROPERTY_DOES_NOT_EXIST_ERROR_CODES[1], 'Property does not exist. Did you mean ...?'],
+      [PROPERTY_DOES_NOT_EXIST_ERROR_CODE, 'Property does not exist'],
+      [PROPERTY_DOES_NOT_EXIST_DID_YOU_MEAN_ERROR_CODE, 'Property does not exist. Did you mean ...?'],
     ])('appends a CSS rule for the missing token to the CSS module for TS%i (%s)', async (errorCode) => {
       const { iff, getFileSpan } = await setupFixture({
         'tsconfig.json': buildTSConfigJSON({ cmkOptions: { namedExports } }),
@@ -69,7 +69,7 @@ describe.each([{ namedExports: false }, { namedExports: true }])('namedExports: 
 
       const { start, end } = getFileSpan('index.ts', 'b_1');
       const actions = await tsserver.sendGetCodeFixes({
-        errorCodes: [PROPERTY_DOES_NOT_EXIST_ERROR_CODES[0]],
+        errorCodes: [PROPERTY_DOES_NOT_EXIST_ERROR_CODE],
         file: iff.paths['index.ts'],
         startLine: start.line,
         startOffset: start.offset,

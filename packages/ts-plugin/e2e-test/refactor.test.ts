@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { createCssModuleFileRefactor } from '../src/language-service/feature/refactor.js';
 import { buildTSConfigJSON } from '../src/test/builder.js';
 import { setupFixture } from './test-util/fixture.js';
 import { launchTsserver } from './test-util/tsserver.js';
+
+const createCssModuleFileRefactor = {
+  name: 'Create CSS Module file',
+  description: 'Create CSS Module file',
+  actions: [{ name: 'Create CSS Module file', description: 'Create CSS Module file for current file' }],
+} as const;
 
 const tsserver = launchTsserver();
 

@@ -40,7 +40,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
       let msg = `[@css-modules-kit/ts-plugin] error: Fail to read config file`;
       if (error instanceof Error) {
         msg += `\n: ${error.message}`;
-        msg += `\n${error.stack}`;
+        msg += `\n${error.stack ?? ''}`;
       }
       info.project.projectService.logger.info(msg);
       return { languagePlugins: [] };
@@ -62,7 +62,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
         if (prop === 'rootDirs' && target.rootDirs) {
           return target.rootDirs.filter((dir) => dir !== config.dtsOutDir);
         }
-        return Reflect.get(target, prop, receiver);
+        return Reflect.get(target, prop, receiver) as unknown;
       },
     });
   };
