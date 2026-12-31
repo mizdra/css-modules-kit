@@ -353,7 +353,10 @@ export function readConfigFile(project: string): CMKConfig {
     // If `include` is not specified, fallback to the default include spec。
     // ref: https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3102
     includes: (config.includes ?? [DEFAULT_INCLUDE_SPEC]).map((path) => getSubstitutedPath(path, basePath)),
-    excludes: (config.excludes ?? []).map((path) => getSubstitutedPath(path, basePath)),
+    // If `exclude` is not specified, TypeScript excludes its output directories.
+    excludes: (
+      config.excludes ?? [compilerOptions.outDir, compilerOptions.declarationDir].filter((path) => path !== undefined)
+    ).map((path) => getSubstitutedPath(path, basePath)),
     dtsOutDir: getSubstitutedPath(config.dtsOutDir ?? 'generated', basePath),
     arbitraryExtensions: config.arbitraryExtensions ?? false,
     namedExports: config.namedExports ?? false,

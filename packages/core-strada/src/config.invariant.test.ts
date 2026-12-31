@@ -21,6 +21,7 @@ const examples: Record<string, Record<string, TSConfig>> = {
   'a tsconfig with an absolute path': {
     'app/tsconfig.json': { outDir: join(import.meta.dirname, 'dist'), flag: true },
   },
+  'a tsconfig without `include`': { 'app/tsconfig.json': { outDir: 'dist', flag: true } },
   'a tsconfig in a parent directory': { 'tsconfig.json': { include: ['app/src/*'], outDir: 'dist', flag: true } },
   'an extended tsconfig': {
     'app/tsconfig.json': { extends: '../base/tsconfig.json' },
@@ -62,7 +63,15 @@ const examples: Record<string, Record<string, TSConfig>> = {
   },
 };
 
-const sourceNames = ['app/a', 'app/src/a', 'app/src/b', 'app/src/sub/a', 'app/node_modules/package/a', 'base/a'];
+const sourceNames = [
+  'app/a',
+  'app/dist/a',
+  'app/src/a',
+  'app/src/b',
+  'app/src/sub/a',
+  'app/node_modules/package/a',
+  'base/a',
+];
 
 test.each(Object.entries(examples))('reads %s in the same way as TypeScript', async (_name, tsconfigs) => {
   const emptyProject = await createIFF({ 'tsconfig.json': '{}' });
@@ -99,12 +108,15 @@ test.each(Object.entries(examples))('reads %s in the same way as TypeScript', as
   expect({
     ...config,
     fileNames: getFileNamesByPattern(config),
-    matchedFileNames: sourceNames.map((name) => iff.join(`${name}.module.css`)).filter(matchesPattern),
+    matchedFileNames: sourceNames
+      .map((name) => iff.join(`${name}.module.css`))
+      .filter(matchesPattern)
+      .toSorted(),
   }).toMatchObject({
     ...Object.fromEntries(booleanOptions.map((name) => [name, expected.options.strict])),
     dtsOutDir: expected.options.outDir,
     fileNames: expectedFileNames,
-    matchedFileNames: expectedFileNames,
+    matchedFileNames: expectedFileNames.toSorted(),
     wildcardDirectories: Object.entries(expected.wildcardDirectories!).map(([fileName, flags]) => ({
       fileName,
       recursive: flags === ts.WatchDirectoryFlags.Recursive,
