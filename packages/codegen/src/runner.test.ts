@@ -13,7 +13,7 @@ import { createLoggerSpy } from './test/logger.js';
 /** Workaround for https://github.com/nodejs/node/issues/52601 and https://github.com/nodejs/node/issues/54450 */
 async function waitForFileSystemOnDarwin(): Promise<void> {
   if (platform !== 'darwin') return;
-  // oxlint-disable-next-line no-promise-executor-return
+  // oxlint-disable-next-line no-promise-executor-return, no-restricted-globals
   await new Promise((resolve) => setTimeout(resolve, 100));
 }
 

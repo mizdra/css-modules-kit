@@ -96,6 +96,7 @@ function findTsConfigFile(project: string): string | undefined {
   const [directory, fileName] = ts.sys.directoryExists(project)
     ? [project, 'tsconfig.json']
     : [dirname(project), basename(project)];
+  // oxlint-disable-next-line no-restricted-properties -- `cmk` without `--project` searches the parent directories, as `tsc` does.
   const configFile = ts.findConfigFile(directory, ts.sys.fileExists.bind(ts.sys), fileName);
   if (!configFile) return undefined;
   return resolve(configFile);
