@@ -15,7 +15,7 @@ This guide explains each tool and how to set it up.
 
 ## Install ts-plugin
 
-ts-plugin is a TypeScript Language Service Plugin for CSS Modules. Installing ts-plugin enables various language features (see [Supported Language Features](#supported-language-features)).
+ts-plugin is a TypeScript Language Service Plugin for CSS Modules. Installing ts-plugin enables various language features (see [Supported Language Features](../README.md#supported-language-features)).
 
 Installation steps differ depending on your editor. Follow the setup guide below:
 
