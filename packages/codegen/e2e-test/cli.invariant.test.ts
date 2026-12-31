@@ -50,7 +50,8 @@ async function cmk({ args = [], files = project }: Example): Promise<{ exitCode:
   const [command, ...commandArgs] = platform === 'win32' ? ['node', binPath, ...args] : [binPath, ...args];
   return new Promise((resolve) => {
     execFile(command, commandArgs, { cwd: iff.rootDir }, (error, _stdout, stderr) => {
-      resolve({ exitCode: error?.code ?? 0, stderr });
+      // `code` is `null` if the process was killed by a signal.
+      resolve({ exitCode: error ? (error.code ?? error.signal) : 0, stderr });
     });
   });
 }
