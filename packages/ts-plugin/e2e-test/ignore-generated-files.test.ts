@@ -30,3 +30,26 @@ test('excludes generated .d.ts files from module resolution even when listed in 
     },
   ]);
 });
+
+// TODO: Exclude the generated files from the references. Rename Symbol also edits them.
+test.fails('excludes generated .d.ts files from the references through a path-aliased import specifier', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON({
+      compilerOptions: { paths: { '@/*': ['./*'] }, rootDirs: ['.', 'generated'] },
+    }),
+    'a.module.css': `@value b_1 from '@/b.module.css';`,
+    'b.module.css': `@value b_1: red;`,
+    'generated/a.module.css.d.ts': dedent`
+      declare const styles = {
+        'b_1': (await import('@/b.module.css')).default['b_1'],
+      } as const;
+      export default styles;
+    `,
+  });
+  await tsserver.sendUpdateOpen({ openFiles: [{ file: iff.paths['b.module.css'] }] });
+
+  expect(await tsserver.sendReferences(getFileLocation('b.module.css', 'b_1'))).toStrictEqual([
+    getFileSpan('a.module.css', 'b_1'),
+    getFileSpan('b.module.css', 'b_1'),
+  ]);
+});
