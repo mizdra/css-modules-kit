@@ -70,7 +70,7 @@ const variants: Record<string, (example: string) => string> = {
   '%s with names that contain the names after them': (example) =>
     renameTokens(example, (index) => `a${'-a'.repeat(9 - index)}`),
   // `/*` after `url(` is a part of the URL.
-  '%s with comments': (example) => transformSyntax(example, (part) => part.replaceAll(/(?<!url\() /gu, ' /*.x*/ ')),
+  '%s with comments': (example) => transformSyntax(example, (part) => part.replaceAll(/(?<!url\() /gu, ' /*/.x*/ ')),
   '%s in upper case': (example) => transformSyntax(example, (part) => part.toUpperCase()),
   '%s on several lines of an indented block': (example) =>
     `@layer {\r\n  ${transformSyntax(example, (part) => part.replaceAll(' ', '\r\n    '))}\r\n}`,
