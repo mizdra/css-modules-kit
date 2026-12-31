@@ -7,6 +7,7 @@ import { createIFF } from './test/fixture.js';
 type CompilerOptions = {
   moduleResolution?: 'bundler';
   moduleSuffixes?: string[];
+  preserveSymlinks?: boolean;
   paths?: Record<string, string[]>;
   baseUrl?: string;
 };
@@ -116,7 +117,8 @@ describe('createResolver', async () => {
   });
   // Bundlers can resolve the specifier to the CSS file in the `style` field of package.json.
   test('resolves the specifier of a package to its entry point for TypeScript', () => {
-    const resolve = createResolver(normalizeCompilerOptions({}, iff.rootDir), undefined);
+    // The temporary directory of macOS is a symbolic link.
+    const resolve = createResolver(normalizeCompilerOptions({ preserveSymlinks: true }, iff.rootDir), undefined);
     expect(resolve('package-with-main', { request })).toBe(iff.paths['node_modules/package-with-main/index.js']);
   });
   // NOTE: css-modules-kit does not support the `~` prefix of css-loader.

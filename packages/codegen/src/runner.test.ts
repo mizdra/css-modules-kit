@@ -1,6 +1,6 @@
 import { access, rm, writeFile } from 'node:fs/promises';
 import { platform } from 'node:process';
-import { relative } from '@css-modules-kit/core-strada';
+import { join, relative } from '@css-modules-kit/core-strada';
 import chokidar from 'chokidar';
 import dedent from 'dedent';
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
@@ -307,8 +307,12 @@ describe('runCMKInWatchMode', () => {
       const watch = vi.spyOn(chokidar, 'watch');
       watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), createLoggerSpy());
       const [fsWatcher] = watch.mock.results.map(({ value }) => value as ReturnType<typeof chokidar.watch>);
-      const directories = Object.keys(fsWatcher!.getWatched()).map((path) => relative(iff.rootDir, path));
-      expect(directories.toSorted()).toStrictEqual(['', '..', ...watchedDirectories].toSorted());
+      // The keys of `getWatched` are not used, because they contain ignored directories on macOS.
+      const paths = Object.entries(fsWatcher!.getWatched()).flatMap(([directory, names]) =>
+        names.map((name) => relative(iff.rootDir, join(directory, name))),
+      );
+      const directories = paths.filter((path) => !path.endsWith('.module.css'));
+      expect(directories.toSorted()).toStrictEqual(['', ...watchedDirectories].toSorted());
     },
   );
   test('does not clear screen when preserveWatchOutput is true', async () => {
