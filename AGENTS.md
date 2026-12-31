@@ -40,6 +40,7 @@ vp check --fix --continue-on-error # Auto-fix format and lint issues, then repor
 vp test # Run all tests except VS Code extension tests
 vp test --project unit # Run only unit tests
 vp test --project e2e # Run only E2E tests
+vp test --project repository # Check package.json files, workflows, and documents
 vp test packages/core/src/parser/css-module-parser.test.ts # Run a specific test file
 vp run vscode-test # Run VS Code extension tests
 ```
@@ -110,6 +111,15 @@ function myFunction() {
 
 - Keep one representative test case per distinct output structure. If two inputs produce the same abstract output shape, keep one and remove the other.
 - Use `dedent` only for multiline template literals. Single-line fixtures should use a plain backtick string or a variable directly — not wrapped in `dedent`.
+
+### Preventing regressions
+
+When fixing a bug, add the simplest check that detects it and similar bugs. Use the first one that applies:
+
+1. A type or a lint rule. `scripts/oxlint-plugin/restricted-syntax.ts` contains the rules for this repository.
+2. A check of package.json files, workflows, or documents in `scripts/repository-test/`.
+3. An example or a condition in `*.invariant.test.ts`. These tests check conditions that must hold for all examples in a table, e.g. every occurrence of a token returns the same references. When supporting a new syntax or option, also add an example to the tables.
+4. A separate test.
 
 ## Glossary
 
