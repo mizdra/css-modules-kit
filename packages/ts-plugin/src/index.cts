@@ -1,4 +1,4 @@
-import type { CMKConfig } from '@css-modules-kit/core-strada';
+import type { CMKConfig, Resolver } from '@css-modules-kit/core-strada';
 import {
   createMatchesPattern,
   createResolver,
@@ -17,6 +17,7 @@ import { createRenameInfoHandler } from './protocol-handler/renameInfo.js';
 import { CustomSourceMap } from './source-map.js';
 
 const projectToLanguage = new WeakMap<ts.server.Project, Language<string>>();
+const projectToResolver = new WeakMap<ts.server.Project, Resolver>();
 
 const plugin = createLanguageServicePlugin((ts, info) => {
   if (info.project.projectKind !== ts.server.ProjectKind.Configured) {
@@ -75,6 +76,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
     setup: (language) => {
       language.mapperFactory = (mappings) => new CustomSourceMap(mappings);
       projectToLanguage.set(info.project, language);
+      projectToResolver.set(info.project, resolver);
       info.languageService = proxyLanguageService(
         language,
         info.languageService,
@@ -109,7 +111,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
           );
           info.session.addProtocolHandler(
             '_css-modules-kit:documentLink',
-            createDocumentLinkHandler(info.project.projectService, projectToLanguage, resolver),
+            createDocumentLinkHandler(info.project.projectService, projectToLanguage, projectToResolver),
           );
         } catch {
           info.project.projectService.logger.info(
