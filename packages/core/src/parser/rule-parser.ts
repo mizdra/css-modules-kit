@@ -1,4 +1,4 @@
-import type { Rule } from 'postcss';
+import { CssSyntaxError, type Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import type { DiagnosticPosition, DiagnosticWithDetachedLocation, Location } from '../type.js';
 
@@ -161,7 +161,23 @@ function parseSelector(rule: Rule): selectorParser.Root {
  * Parse a rule and collect local class selectors and local ID selectors.
  */
 export function parseRule(rule: Rule): ParseRuleResult {
-  const root = parseSelector(rule);
+  let root: selectorParser.Root;
+  try {
+    root = parseSelector(rule);
+  } catch (error) {
+    if (!(error instanceof CssSyntaxError)) throw error;
+    return {
+      localSelectors: [],
+      diagnostics: [
+        {
+          text: `Invalid selector: ${error.reason}`,
+          category: 'error',
+          start: rule.positionBy({ index: 0 }),
+          length: rule.selector.length,
+        },
+      ],
+    };
+  }
   const { nodes, diagnostics } = collectLocalClassAndIdSelectors(rule, root);
   return {
     localSelectors: nodes.map((node) => convertNodeToLocalSelector(rule, node)),
