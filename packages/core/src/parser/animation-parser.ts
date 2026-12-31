@@ -88,7 +88,7 @@ function collectAnimationReferences(decl: Declaration, isReference: (word: strin
   for (const node of parsed.nodes) {
     if (node.type === 'function') {
       // `global(name)`, `var(...)`, `env(...)`, and any other function are skipped.
-      if (node.value !== 'local') continue;
+      if (node.value.toLowerCase() !== 'local') continue;
       const nameNodeOrError = unwrapLocalCall(node);
       if (nameNodeOrError === 'invalid') {
         diagnostics.push(createInvalidLocalCallDiagnostic(decl, node));
