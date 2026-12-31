@@ -31,6 +31,29 @@ test('excludes generated .d.ts files from module resolution even when listed in 
   ]);
 });
 
+test('reports the import of a removed CSS module whose generated .d.ts file remains', async () => {
+  const { iff, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON({ compilerOptions: { paths: { '@/*': ['./*', './generated/*'] } } }),
+    'a.module.css': `@import '@/b.module.css';`,
+    'generated/b.module.css.d.ts': 'export {};',
+  });
+  await tsserver.sendUpdateOpen({ openFiles: [{ file: iff.paths['a.module.css'] }] });
+
+  const res = await tsserver.sendSemanticDiagnosticsSync({ file: iff.paths['a.module.css'] });
+
+  const { start, end } = getFileSpan('a.module.css', '@/b.module.css');
+  expect(res.body).toStrictEqual([
+    {
+      category: 'error',
+      code: 0,
+      source: 'css-modules-kit',
+      start,
+      end,
+      text: `Cannot import module '@/b.module.css'`,
+    },
+  ]);
+});
+
 test('resolves a module with rootDirs if `dtsOutDir` is the project directory', async () => {
   const { iff } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON({

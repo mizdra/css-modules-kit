@@ -68,8 +68,9 @@ const plugin = createLanguageServicePlugin((ts, info) => {
     });
   };
 
-  const moduleResolutionCache = info.languageServiceHost.getModuleResolutionCache?.();
-  const resolver = createResolver(config.compilerOptions, moduleResolutionCache);
+  // Do not use the module resolution cache of tsserver. It contains the results of TypeScript,
+  // such as the old .d.ts file of a removed CSS module.
+  const resolver = createResolver(config.compilerOptions, undefined);
   const matchesPattern = createMatchesPattern(config);
 
   return {
