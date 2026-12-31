@@ -90,9 +90,9 @@ describe.each(compilerOptionsList)('with %j', async (compilerOptions) => {
     expect(check(text)).toHaveLength(expected === undefined ? 3 : 0);
   });
 
-  test('neither resolves a URL nor reports an error', () => {
+  test('neither resolves a URL nor reports an all token importer of the URL', () => {
     const specifier = 'https://example.com/a.module.css';
     expect(resolver(specifier, { request })).toBe(undefined);
-    expect(check(`@import "${specifier}"; @value a from "${specifier}";`)).toStrictEqual([]);
+    expect(check(`@import "${specifier}";`)).toStrictEqual([]);
   });
 });

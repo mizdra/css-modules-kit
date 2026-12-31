@@ -103,7 +103,7 @@ function mark(text: string, offsets: number[], lengths: number[]): string {
     .reduce((acc, { start, end }) => `${acc.slice(0, start)}[|${acc.slice(start, end)}|]${acc.slice(end)}`, text);
 }
 
-test.each(optionsList)('exports the names with their types from type definitions with %o', (options) => {
+test.each(optionsList)('exports the names with their types from type definitions with %j', (options) => {
   const files = options.namedExports ? { ...examples, ...cyclicExamples } : examples;
   const sources: Record<string, string> = {};
   for (const [fileName, { text, names }] of Object.entries(files)) {
