@@ -21,7 +21,7 @@ const cssModules = {
   'd.module.css': `@import './e.module.css';`,
   'e.module.css': `@import './d.module.css';`,
   'f.module.css': `@import './removed.module.css';`,
-  'g.module.css': `@value g_1 from './c.module.css';`,
+  'g.module.css': `@value g_1 as g_2 from './c.module.css';`,
   'h.module.css': `.h_1 { composes: h_2; }`,
   'i.module.css': `.i_1 { composes: i_2 from './c.module.css'; }`,
 };
@@ -126,12 +126,17 @@ describe.each<ProjectOptions>([
   });
 
   beforeAll(async () => {
-    // Remove the first line of each file after tsserver analyzes the files. Results for the old text must not remain.
-    const files = Object.entries(sources).map(([file, text]) => ({ file: iff.join(file), fileContent: `\n${text}` }));
-    await tsserver.sendUpdateOpen({ openFiles: files });
+    // Insert the text of each file after tsserver analyzes the empty file. Results for the empty file must not remain.
+    const files = Object.entries(sources).map(([path, text]) => ({ file: iff.join(path), text }));
+    await tsserver.sendUpdateOpen({ openFiles: files.map(({ file }) => ({ file, fileContent: '' })) });
     await Promise.all(files.map(async ({ file }) => tsserver.sendSemanticDiagnosticsSync({ file })));
-    const textChanges = [{ start: { line: 1, offset: 1 }, end: { line: 2, offset: 1 }, newText: '' }];
-    await tsserver.sendUpdateOpen({ changedFiles: files.map(({ file }) => ({ fileName: file, textChanges })) });
+    const start = { line: 1, offset: 1 };
+    await tsserver.sendUpdateOpen({
+      changedFiles: files.map(({ file, text }) => ({
+        fileName: file,
+        textChanges: [{ start, end: start, newText: text }],
+      })),
+    });
     // The default timeout may not be enough on slow CI runners, because the hook also waits until tsserver starts.
   }, 30_000);
 
@@ -191,7 +196,9 @@ describe.each<ProjectOptions>([
       references: occurrences,
       renameLocations: occurrences,
     };
-    expect(results).toStrictEqual(occurrences.map(() => expected));
+    for (const [i, { file, start }] of occurrences.entries()) {
+      expect.soft(results[i], `from ${file}:${start.line}:${start.offset}`).toStrictEqual(expected);
+    }
   });
 
   test.each(['auto', 'double', 'single'] as const)(
@@ -199,6 +206,7 @@ describe.each<ProjectOptions>([
     async (quotePreference) => {
       await tsserver.sendConfigure({
         preferences: {
+          autoImportFileExcludePatterns: ['**/a.module.css'],
           includeCompletionsForModuleExports: true,
           includeCompletionsWithInsertText: true,
           includeCompletionsWithSnippetText: true,
@@ -214,7 +222,9 @@ describe.each<ProjectOptions>([
 
       const styles = (await complete('auto-import.ts', 'styles')).filter(({ name }) => name === 'styles');
       expect(styles.map(({ source }) => source)).toStrictEqual([
-        ...Object.keys(cssModules).map((path) => `./${path}`),
+        ...Object.keys(cssModules)
+          .filter((path) => path !== 'a.module.css')
+          .map((path) => `./${path}`),
         './src/generated/styles',
       ]);
 
