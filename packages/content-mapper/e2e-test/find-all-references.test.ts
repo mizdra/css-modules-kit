@@ -64,6 +64,58 @@ test('finds every token definition when the token is defined multiple times', as
   }
 });
 
+test('finds a reference that reaches the token definition through an all token importer', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': dedent`
+      import styles from './a.module.css';
+      styles.b_1;
+    `,
+    'a.module.css': `@import './b.module.css';`,
+    'b.module.css': `.b_1 { color: red; }`,
+  });
+  await client.sendDidOpen([iff.paths['index.ts'], iff.paths['a.module.css'], iff.paths['b.module.css']]);
+
+  const cases = [
+    ['from the TS-side styles.<token>', getFileLocation('index.ts', 'b_1')],
+    ['from the token definition', getFileLocation('b.module.css', 'b_1')],
+  ] as const;
+  const expected = [getFileSpan('b.module.css', 'b_1'), getFileSpan('index.ts', 'b_1')];
+  for (const [name, origin] of cases) {
+    const references = await client.sendReferences(origin);
+    expect.soft(references, name).toStrictEqual(expected);
+  }
+});
+
+test('finds a reference that reaches the token definition through a chain of all token importers', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': dedent`
+      import styles from './a.module.css';
+      styles.c_1;
+    `,
+    'a.module.css': `@import './b.module.css';`,
+    'b.module.css': `@import './c.module.css';`,
+    'c.module.css': `.c_1 { color: red; }`,
+  });
+  await client.sendDidOpen([
+    iff.paths['index.ts'],
+    iff.paths['a.module.css'],
+    iff.paths['b.module.css'],
+    iff.paths['c.module.css'],
+  ]);
+
+  const cases = [
+    ['from the TS-side styles.<token>', getFileLocation('index.ts', 'c_1')],
+    ['from the token definition', getFileLocation('c.module.css', 'c_1')],
+  ] as const;
+  const expected = [getFileSpan('c.module.css', 'c_1'), getFileSpan('index.ts', 'c_1')];
+  for (const [name, origin] of cases) {
+    const references = await client.sendReferences(origin);
+    expect.soft(references, name).toStrictEqual(expected);
+  }
+});
+
 test('finds a local token reference', async () => {
   const { iff, getFileLocation, getFileSpan } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),

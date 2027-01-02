@@ -20,6 +20,10 @@ export type FileSpan = { file: string; range: Range };
 
 export type RenameLocation = FileSpan & { newText?: string };
 
+export type FileRename = { oldFile: string; newFile: string };
+
+export type RenameResult = { locations: RenameLocation[]; fileRenames: FileRename[] };
+
 export type PrepareRenameResult = FileSpan & { placeholder?: string };
 
 export type HoverResult = FileSpan & { contents: string };
@@ -44,9 +48,20 @@ interface LSPTextEdit {
   newText: string;
 }
 
+interface LSPTextDocumentEdit {
+  textDocument: { uri: string };
+  edits: LSPTextEdit[];
+}
+
+interface LSPRenameFile {
+  kind: 'rename';
+  oldUri: string;
+  newUri: string;
+}
+
 interface LSPWorkspaceEdit {
   changes?: Record<string, LSPTextEdit[]>;
-  documentChanges?: { textDocument: { uri: string }; edits: LSPTextEdit[] }[];
+  documentChanges?: (LSPTextDocumentEdit | LSPRenameFile)[];
 }
 
 /** A thin client for the TypeScript language server. */
@@ -57,8 +72,9 @@ export interface LanguageClient {
   sendDocumentHighlight(args: FileLocation): Promise<FileSpan[]>;
   sendHover(args: FileLocation): Promise<HoverResult | null>;
   sendPrepareRename(args: FileLocation): Promise<PrepareRenameResult | null>;
-  sendRename(args: FileLocation, newName?: string): Promise<RenameLocation[]>;
+  sendRename(args: FileLocation, newName?: string): Promise<RenameResult>;
   sendDocumentDiagnostic(file: string): Promise<Diagnostic[]>;
+  sendWillRenameFiles(args: { oldFile: string; newFile: string }): Promise<RenameLocation[]>;
 }
 
 export function formatPath(path: string) {
@@ -93,15 +109,17 @@ function normalizeLocations(locations: readonly LSPLocation[] | null): FileSpan[
     .toSorted(compareFileSpans);
 }
 
-function normalizeRenameLocations(edit: LSPWorkspaceEdit | null, newName: string): RenameLocation[] {
-  const editsPerUri: [string, LSPTextEdit[]][] = [
-    ...Object.entries(edit?.changes ?? {}),
-    ...(edit?.documentChanges ?? []).map(({ textDocument, edits }): [string, LSPTextEdit[]] => [
-      textDocument.uri,
-      edits,
-    ]),
-  ];
-  return editsPerUri
+function normalizeWorkspaceEdit(edit: LSPWorkspaceEdit | null, newName?: string): RenameResult {
+  const editsPerUri = Object.entries(edit?.changes ?? {});
+  const fileRenames: FileRename[] = [];
+  for (const change of edit?.documentChanges ?? []) {
+    if ('kind' in change) {
+      fileRenames.push({ oldFile: toFilePath(change.oldUri), newFile: toFilePath(change.newUri) });
+    } else {
+      editsPerUri.push([change.textDocument.uri, change.edits]);
+    }
+  }
+  const locations = editsPerUri
     .flatMap(([uri, edits]) =>
       edits.map((textEdit) => ({
         file: toFilePath(uri),
@@ -110,6 +128,7 @@ function normalizeRenameLocations(edit: LSPWorkspaceEdit | null, newName: string
       })),
     )
     .toSorted(compareFileSpans);
+  return { locations, fileRenames };
 }
 
 function normalizeDiagnostics(diagnostics: readonly Diagnostic[]): Diagnostic[] {
@@ -158,7 +177,10 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
   await sendRequest('initialize', {
     processId: process.pid,
     rootUri: toFileUri(rootDir),
-    capabilities: {},
+    // The capabilities that common editors support.
+    capabilities: {
+      workspace: { workspaceEdit: { documentChanges: true, resourceOperations: ['create', 'rename', 'delete'] } },
+    },
     initializationOptions: { runExternalCode: true },
   });
   await sendNotification('initialized', {});
@@ -222,13 +244,19 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
         position: args.position,
         newName,
       });
-      return normalizeRenameLocations(result, newName);
+      return normalizeWorkspaceEdit(result, newName);
     },
     async sendDocumentDiagnostic(file) {
       const result: { items: Diagnostic[] } = await sendRequest('textDocument/diagnostic', {
         textDocument: { uri: toFileUri(file) },
       });
       return normalizeDiagnostics(result.items);
+    },
+    async sendWillRenameFiles({ oldFile, newFile }) {
+      const result = await sendRequest('workspace/willRenameFiles', {
+        files: [{ oldUri: toFileUri(oldFile), newUri: toFileUri(newFile) }],
+      });
+      return normalizeWorkspaceEdit(result).locations;
     },
   };
 }
