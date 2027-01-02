@@ -281,25 +281,6 @@ Determines whether to generate the [token](docs/glossary.md#token) of container 
 
 ## Limitations
 
-Due to implementation constraints and technical reasons, css-modules-kit has various limitations.
+CSS Modules Kit intentionally does not support some features, such as Sass and Less. It also resolves the specifiers of `@import` and `@value ... from` according to TypeScript's module resolution, which may differ from the resolution of your bundler.
 
-- Sass and Less are not supported.
-  - If you want to use Sass and Less, please use [happy-css-modules](https://github.com/mizdra/happy-css-modules). Although it does not offer as rich language features as css-modules-kit, it provides basic features such as code completion and Go to Definition.
-- Case conversion for [token](docs/glossary.md#token) names is not supported.
-  - For example, if you have a CSS class `.foo-bar`, it will be exported as `styles['foo-bar']`, not `styles.fooBar` or `styles.foo_bar`.
-- The specifiers in `@import '<specifier>'` and `@value ... from '<specifier>'` are resolved according to TypeScript's module resolution method.
-  - This may differ from the resolution methods of bundlers like Turbopack or Vite.
-  - If you want to use import aliases, use [`compilerOptions.paths`](https://www.typescriptlang.org/tsconfig/#paths) or [`imports`](https://nodejs.org/api/packages.html#imports) in `package.json`.
-    - Example: `"paths": { "@/*": ["src/*"] }`
-  - If you want to omit `.css`, use [`compilerOptions.moduleSuffixes`](https://www.typescriptlang.org/tsconfig/#moduleSuffixes).
-    - Example: `"moduleSuffixes": [".css", ""]`
-  - If you want to resolve the `style` condition, use [`compilerOptions.customConditions`](https://www.typescriptlang.org/tsconfig/#customConditions).
-    - Example: `"customConditions": ["style"]`
-- `:local .foo {...}` is not supported.
-  - Use `:local(.foo) {...}` instead.
-- `:global .foo {...}` is not supported.
-  - Use `:global(.foo) {...}` instead.
-- `@keyframes :local(foo) {...}` is not supported.
-  - Use `@keyframes foo {...}` instead.
-  - Meanwhile, `@keyframes :global(foo) { ... }` is supported.
-- VS Code for Web is not supported.
+See [docs/PRODUCT.md](docs/PRODUCT.md) for the details, the reasons, and the workarounds.
