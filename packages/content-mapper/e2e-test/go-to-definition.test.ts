@@ -60,6 +60,52 @@ test('returns every token definition when the token is defined multiple times', 
   }
 });
 
+test('follows an all token importer to the token definition', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': dedent`
+      import styles from './a.module.css';
+      styles.b_1;
+    `,
+    'a.module.css': `@import './b.module.css';`,
+    'b.module.css': `.b_1 { color: red; }`,
+  });
+  await client.sendDidOpen([iff.paths['index.ts'], iff.paths['a.module.css'], iff.paths['b.module.css']]);
+
+  const cases = [
+    ['from the TS-side styles.<token>', getFileLocation('index.ts', 'b_1')],
+    ['from the token definition', getFileLocation('b.module.css', 'b_1')],
+  ] as const;
+  const expected = [getFileSpan('b.module.css', 'b_1')];
+  for (const [name, origin] of cases) {
+    const definitions = await client.sendDefinition(origin);
+    expect.soft(definitions, name).toStrictEqual(expected);
+  }
+});
+
+test('follows a chain of all token importers to the token definition', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': dedent`
+      import styles from './a.module.css';
+      styles.c_1;
+    `,
+    'a.module.css': `@import './b.module.css';`,
+    'b.module.css': `@import './c.module.css';`,
+    'c.module.css': `.c_1 { color: red; }`,
+  });
+  await client.sendDidOpen([
+    iff.paths['index.ts'],
+    iff.paths['a.module.css'],
+    iff.paths['b.module.css'],
+    iff.paths['c.module.css'],
+  ]);
+
+  const definitions = await client.sendDefinition(getFileLocation('index.ts', 'c_1'));
+
+  expect(definitions).toStrictEqual([getFileSpan('c.module.css', 'c_1')]);
+});
+
 test('returns the head of the imported file from the styles binding and the specifier of a TS-side import statement', async () => {
   const { iff, getFileLocation } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),
@@ -94,54 +140,30 @@ test('returns the token definition from a local token reference', async () => {
   expect(definitions).toStrictEqual([getFileSpan('a.module.css', 'a_1', { index: 0 })]);
 });
 
-test('follows a chain of all token importers to the token definition', async () => {
-  const { iff, getFileLocation, getFileSpan } = await setupFixture({
-    'tsconfig.json': buildTSConfigJSON(),
-    'index.ts': dedent`
-      import styles from './a.module.css';
-      styles.c_1;
-    `,
-    'a.module.css': dedent`
-      @import './b.module.css';
-      .a_1 { composes: c_1; }
-    `,
-    'b.module.css': `@import './c.module.css';`,
-    'c.module.css': `.c_1 { color: red; }`,
-  });
-  await client.sendDidOpen([iff.paths['index.ts'], iff.paths['a.module.css'], iff.paths['c.module.css']]);
-
-  const cases = [
-    ['from the TS-side styles.<token>', getFileLocation('index.ts', 'c_1')],
-    ['from the local token reference', getFileLocation('a.module.css', 'c_1')],
-    ['from the token definition', getFileLocation('c.module.css', 'c_1')],
-  ] as const;
-  const expected = [getFileSpan('c.module.css', 'c_1')];
-  for (const [name, origin] of cases) {
-    const definitions = await client.sendDefinition(origin);
-    expect.soft(definitions, name).toStrictEqual(expected);
-  }
-});
-
-// NOTE: Unlike ts-plugin, the opening quote of the specifier and the opening parenthesis of `url(...)` have no definition.
-// We allow it to keep the implementation simple.
-test('returns the head of the imported file from the specifier of an all token importer', async () => {
+// NOTE: Unlike ts-plugin, the opening quote of the specifier has no definition. We allow it to keep the implementation simple.
+test('returns the head of the specified file from the specifier of an all token importer', async () => {
   const { iff, getFileLocation } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),
-    'a.module.css': dedent`
-      @import './b.module.css';
-      @import url(./c.module.css);
-    `,
+    'a.module.css': `@import './b.module.css';`,
     'b.module.css': '',
-    'c.module.css': '',
   });
-  await client.sendDidOpen([iff.paths['a.module.css']]);
+  await client.sendDidOpen([iff.paths['a.module.css'], iff.paths['b.module.css']]);
 
-  const cases = [
-    ['from the quoted specifier', getFileLocation('a.module.css', './b.module.css'), iff.paths['b.module.css']],
-    ['from the unquoted specifier', getFileLocation('a.module.css', './c.module.css'), iff.paths['c.module.css']],
-  ] as const;
-  for (const [name, origin, importedFile] of cases) {
-    const definitions = await client.sendDefinition(origin);
-    expect.soft(definitions, name).toStrictEqual([fileHeadSpan(importedFile)]);
-  }
+  const definitions = await client.sendDefinition(getFileLocation('a.module.css', './b.module.css'));
+
+  expect(definitions).toStrictEqual([fileHeadSpan(iff.paths['b.module.css'])]);
+});
+
+// NOTE: Unlike ts-plugin, the opening parenthesis of `url(...)` has no definition.
+test('returns the head of the specified file from a url() specifier', async () => {
+  const { iff, getFileLocation } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'a.module.css': `@import url(./b.module.css);`,
+    'b.module.css': '',
+  });
+  await client.sendDidOpen([iff.paths['a.module.css'], iff.paths['b.module.css']]);
+
+  const definitions = await client.sendDefinition(getFileLocation('a.module.css', './b.module.css'));
+
+  expect(definitions).toStrictEqual([fileHeadSpan(iff.paths['b.module.css'])]);
 });

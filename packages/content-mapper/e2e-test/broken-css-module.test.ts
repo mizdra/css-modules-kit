@@ -25,19 +25,6 @@ test('returns the token definition even when the file contains invalid syntax el
   expect(definitions).toStrictEqual([getFileSpan('a.module.css', 'a_1')]);
 });
 
-test('returns success responses even when a token does not exist', async () => {
-  const { iff, getFileLocation } = await setupFixture({
-    'tsconfig.json': buildTSConfigJSON(),
-    'a.module.css': `.a_1 { composes: a_2; }`,
-  });
-  await client.sendDidOpen([iff.paths['a.module.css']]);
-
-  const origin = getFileLocation('a.module.css', 'a_2');
-  await expect.soft(client.sendDefinition(origin)).resolves.toBeDefined();
-  await expect.soft(client.sendReferences(origin)).resolves.toBeDefined();
-  await expect.soft(client.sendRename(origin)).resolves.toBeDefined();
-});
-
 // NOTE: TypeScript reports the cycle, and the type of `styles` in the cycle becomes `any`. Supporting the cycle would make
 // the generated code complex, so only the absence of crashes is guaranteed.
 test('returns success responses even when all token importers form a cycle', async () => {
@@ -68,7 +55,7 @@ test('returns success responses even when all token importers form a cycle', asy
   }
 });
 
-test('returns success responses even when the specifier of an all token importer cannot be resolved', async () => {
+test('returns success responses even when a specifier cannot be resolved', async () => {
   const { iff, getFileLocation } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),
     'a.module.css': `@import './unresolvable.module.css';`,
@@ -76,6 +63,19 @@ test('returns success responses even when the specifier of an all token importer
   await client.sendDidOpen([iff.paths['a.module.css']]);
 
   const origin = getFileLocation('a.module.css', './unresolvable.module.css');
+  await expect.soft(client.sendDefinition(origin)).resolves.toBeDefined();
+  await expect.soft(client.sendReferences(origin)).resolves.toBeDefined();
+  await expect.soft(client.sendRename(origin)).resolves.toBeDefined();
+});
+
+test('returns success responses even when a token does not exist', async () => {
+  const { iff, getFileLocation } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'a.module.css': `.a_1 { composes: a_2; }`,
+  });
+  await client.sendDidOpen([iff.paths['a.module.css']]);
+
+  const origin = getFileLocation('a.module.css', 'a_2');
   await expect.soft(client.sendDefinition(origin)).resolves.toBeDefined();
   await expect.soft(client.sendReferences(origin)).resolves.toBeDefined();
   await expect.soft(client.sendRename(origin)).resolves.toBeDefined();
