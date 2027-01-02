@@ -4,7 +4,13 @@ This is a guide for contributors.
 
 ## Design
 
-Please read the slides about css-modules-kit (in Japanese).
+Please read the following documents.
+
+- [docs/PRODUCT.md](./docs/PRODUCT.md): Product principles
+- [docs/DESIGN.md](./docs/DESIGN.md): Design principles
+- [docs/SECURITY.md](./docs/SECURITY.md): Threat model
+
+The slides about css-modules-kit are also available (in Japanese).
 
 - https://speakerdeck.com/mizdra/css-modules-kit
 

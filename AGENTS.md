@@ -2,32 +2,15 @@
 
 ## Project Overview
 
-CSS Modules Kit is a toolkit that makes CSS Modules more convenient. It uses the TypeScript Language Service Plugin and Volar.js to provide rich editor language features for CSS Modules (Go to Definition, Rename, Find All References, etc.).
+CSS Modules Kit is a toolkit that makes CSS Modules more convenient.
 
 The provided language features and available settings are described in [README.md](./README.md).
 
-## Architecture
+Read the following documents before proposing or reviewing a change. Keep them in Japanese when you update them, except for the text in figures. Write it in English, because browsers often cannot translate it.
 
-This project is a monorepo and consists of the following packages:
-
-- **packages/core**: Common package that provides core functionality such as parsing CSS Modules, generating type definitions, and validation
-- **packages/core-strada**: The code shared by ts-plugin and codegen, the tools that run on the API of TypeScript 6 or earlier (the Strada codebase), such as `generateDts`, `readConfigFile`, `createResolver`, `checkCSSModule`, and the path utilities
-- **packages/ts-plugin**: Implementation of the TypeScript Language Service Plugin (Volar.js-based)
-  - Provides language features such as Go to Definition, Rename, Find All References
-- **packages/codegen**: CLI tool to generate CSS Modules type definition files (`.d.ts`)
-- **packages/vscode**: VS Code extension
-  - Wrapper to run ts-plugin in VS Code
-- **packages/stylelint-plugin**: Stylelint plugin
-- **packages/eslint-plugin**: ESLint plugin
-- **packages/content-mapper**: TypeScript content mapper that provides language features on TypeScript 7
-- **crates/zed**: Zed editor extension (Rust implementation)
-  - Wrapper to run ts-plugin in Zed
-
-Package dependencies:
-
-- ts-plugin and codegen depend on the core and core-strada packages
-- core does not depend on `typescript`. core-strada depends on core
-- Functionality is implemented via APIs provided by these packages (`parseCSSModule`, `generateDts`, `checkCSSModule`, etc.)
+- [docs/PRODUCT.md](./docs/PRODUCT.md): Product principles. What CSS Modules Kit does and does not do
+- [docs/DESIGN.md](./docs/DESIGN.md): Design principles. How the packages are structured and how the code should be written
+- [docs/SECURITY.md](./docs/SECURITY.md): Threat model. What CSS Modules Kit guarantees and does not guarantee for malicious input
 
 ## Development Commands
 
@@ -101,14 +84,14 @@ function myFunction() {
 ### Test names
 
 - Write test names as concrete verb phrases that describe the expected behavior: `inserts X into Y`, `omits X from Y`, `prioritizes X over Y`. Avoid vague words like `correct`, `properly`, `right`, `handle`, or `work`.
-- Do not use undefined terms in test names. If a concept isn't in the glossary or the code, describe its property directly.
+- Do not use undefined terms in test names. If a concept isn't in the glossary, [docs/DESIGN.md](./docs/DESIGN.md), or the code, describe its property directly.
 - In `packages/ts-plugin/e2e-test/`, use abstract concepts from the project glossary instead of CSS syntax literals:
   - ❌ ``from `@import` in CSS`` → ✅ `from all token importer`
   - ❌ ``from `@value ... from` in CSS`` → ✅ `from named token importer`
 
 ### Test cases
 
-- Keep one representative test case per distinct output structure. If two inputs produce the same abstract output shape, keep one and remove the other.
+- Keep one representative test case per distinct output structure. If two inputs produce the same abstract output shape, keep one and remove the other. Parser tests are an exception: they cover every supported syntax (see [docs/DESIGN.md](./docs/DESIGN.md)).
 - Use `dedent` only for multiline template literals. Single-line fixtures should use a plain backtick string or a variable directly — not wrapped in `dedent`.
 
 ## Glossary
@@ -122,21 +105,7 @@ function myFunction() {
   - **External token reference**: References tokens exported by another file, like `composes: <name> ... from '<specifier>'`. One reference corresponds to one `from` clause and holds an entry per referenced token.
 - **Unmatched file**: A file that CSS Modules Kit does not treat as a CSS module. Its name does not end with `.module.css`, it is not matched by `include`, or it is matched by `exclude` in tsconfig.json. `matchesPattern` returns `false` for it.
 - **Diagnostic**: An object representing errors or warnings
-- **Parse phase**: The phase that parses CSS Modules files and extracts token information
-- **Check phase**: The phase that validates CSS Modules files
-- **Emit phase**: The phase that generates `.d.ts` files
 - **cmkOptions**: Various option settings for CSS Modules Kit
-- **Mapping**: An object that maintains the positional relationship between a `.d.ts` file and its corresponding .css file
-  - Mapping enables language features such as Go to Definition, Find All References, Rename
-
-## Key Files
-
-- `packages/core/src/type.ts`: Main type definitions used by CSS Modules Kit
-- `packages/core/src/parser/css-module-parser.ts`: CSS Modules parsing
-  - Responsible for extracting tokens and generating diagnostics detectable during parsing
-- `packages/core-strada/src/checker.ts`: CSS Modules validation
-  - Responsible for generating diagnostics that cannot be detected in the parse phase
-- `packages/core-strada/src/dts-generator.ts`: Generates type definition files (`.d.ts`) and mappings.
 
 ## Tech Stack
 

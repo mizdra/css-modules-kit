@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 388" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">
+  <title>Package dependencies and supported TypeScript versions</title>
+  <style>
+    text { fill: #1f2328; }
+    .area { font-weight: 600; }
+    .older { fill: #0969da; stroke: #0969da; fill-opacity: 0.12; }
+    .newer { fill: #bc4c00; stroke: #bc4c00; fill-opacity: 0.12; }
+    .package { fill: #ffffff; stroke: #818b98; }
+    .dependency { fill: none; stroke: #59636e; }
+    .arrow { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f6fc; }
+      .older { fill: #4493f8; stroke: #4493f8; }
+      .newer { fill: #db6d28; stroke: #db6d28; }
+      .package { fill: #0d1117; stroke: #656c76; }
+      .dependency { stroke: #9198a1; }
+      .arrow { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="arrow" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="older" x="16" y="16" width="546" height="304" rx="20" />
+  <rect class="newer" x="250" y="32" width="524" height="304" rx="20" />
+  <text class="area" x="36" y="44" text-anchor="start">TypeScript 6 or earlier</text>
+  <text class="area" x="406" y="60">Both</text>
+  <text class="area" x="754" y="60" text-anchor="end">TypeScript 7 or later</text>
+
+  <g class="dependency" stroke-width="1.25">
+    <path d="M96 120C96 146 117 142 117 168" marker-end="url(#arrow)" />
+    <path d="M166 120C166 146 145 142 145 168" marker-end="url(#arrow)" />
+    <path d="M56 120V268Q56 284 72 284H364" marker-end="url(#arrow)" />
+    <path d="M131 204V254Q131 270 147 270H364" marker-end="url(#arrow)" />
+    <path d="M208 120V240Q208 256 224 256H364" marker-end="url(#arrow)" />
+    <path d="M328 120C328 184 392 184 392 248" marker-end="url(#arrow)" />
+    <path d="M474 120C474 184 420 184 420 248" marker-end="url(#arrow)" />
+    <path d="M668 120V254Q668 270 652 270H448" marker-end="url(#arrow)" />
+    <path d="M44 362H80" marker-end="url(#arrow)" />
+  </g>
+
+  <g class="package" stroke-width="1.25">
+    <rect x="36" y="84" width="84" height="36" rx="8" />
+    <rect x="138" y="84" width="92" height="36" rx="8" />
+    <rect x="77" y="168" width="108" height="36" rx="8" />
+    <rect x="268" y="84" width="120" height="36" rx="8" />
+    <rect x="406" y="84" width="136" height="36" rx="8" />
+    <rect x="364" y="248" width="84" height="44" rx="8" />
+    <rect x="602" y="84" width="132" height="36" rx="8" />
+    <rect x="16" y="350" width="28" height="24" rx="6" />
+    <rect x="80" y="350" width="28" height="24" rx="6" />
+  </g>
+  <text x="78" y="106">codegen</text>
+  <text x="184" y="106">ts-plugin</text>
+  <text x="131" y="190">core-strada</text>
+  <text x="328" y="106">eslint-plugin</text>
+  <text x="474" y="106">stylelint-plugin</text>
+  <text x="406" y="274">core</text>
+  <text x="668" y="106">content-mapper</text>
+  <text x="30" y="366">A</text>
+  <text x="94" y="366">B</text>
+  <text x="120" y="366" text-anchor="start">A depends on B</text>
+</svg>
