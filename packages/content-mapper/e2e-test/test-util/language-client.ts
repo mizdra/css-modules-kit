@@ -109,14 +109,17 @@ function normalizeLocations(locations: readonly LSPLocation[] | null): FileSpan[
     .toSorted(compareFileSpans);
 }
 
-function normalizeRenameLocations(edit: LSPWorkspaceEdit | null, newName?: string): RenameLocation[] {
-  const editsPerUri: [string, LSPTextEdit[]][] = [
-    ...Object.entries(edit?.changes ?? {}),
-    ...(edit?.documentChanges ?? [])
-      .filter((change): change is LSPTextDocumentEdit => 'textDocument' in change)
-      .map(({ textDocument, edits }): [string, LSPTextEdit[]] => [textDocument.uri, edits]),
-  ];
-  return editsPerUri
+function normalizeWorkspaceEdit(edit: LSPWorkspaceEdit | null, newName?: string): RenameResult {
+  const editsPerUri = Object.entries(edit?.changes ?? {});
+  const fileRenames: FileRename[] = [];
+  for (const change of edit?.documentChanges ?? []) {
+    if ('kind' in change) {
+      fileRenames.push({ oldFile: toFilePath(change.oldUri), newFile: toFilePath(change.newUri) });
+    } else {
+      editsPerUri.push([change.textDocument.uri, change.edits]);
+    }
+  }
+  const locations = editsPerUri
     .flatMap(([uri, edits]) =>
       edits.map((textEdit) => ({
         file: toFilePath(uri),
@@ -125,12 +128,7 @@ function normalizeRenameLocations(edit: LSPWorkspaceEdit | null, newName?: strin
       })),
     )
     .toSorted(compareFileSpans);
-}
-
-function normalizeFileRenames(edit: LSPWorkspaceEdit | null): FileRename[] {
-  return (edit?.documentChanges ?? [])
-    .filter((change): change is LSPRenameFile => 'kind' in change)
-    .map(({ oldUri, newUri }) => ({ oldFile: toFilePath(oldUri), newFile: toFilePath(newUri) }));
+  return { locations, fileRenames };
 }
 
 function normalizeDiagnostics(diagnostics: readonly Diagnostic[]): Diagnostic[] {
@@ -246,7 +244,7 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
         position: args.position,
         newName,
       });
-      return { locations: normalizeRenameLocations(result, newName), fileRenames: normalizeFileRenames(result) };
+      return normalizeWorkspaceEdit(result, newName);
     },
     async sendDocumentDiagnostic(file) {
       const result: { items: Diagnostic[] } = await sendRequest('textDocument/diagnostic', {
@@ -258,7 +256,7 @@ export async function launchLanguageClient(rootDir: string): Promise<LanguageCli
       const result = await sendRequest('workspace/willRenameFiles', {
         files: [{ oldUri: toFileUri(oldFile), newUri: toFileUri(newFile) }],
       });
-      return normalizeRenameLocations(result);
+      return normalizeWorkspaceEdit(result).locations;
     },
   };
 }
