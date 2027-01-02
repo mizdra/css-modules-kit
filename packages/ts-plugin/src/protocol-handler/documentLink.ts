@@ -12,14 +12,15 @@ import { getConfiguredProjectForFile } from '../util.js';
 export function createDocumentLinkHandler(
   projectService: ts.server.ProjectService,
   projectToLanguage: WeakMap<ts.server.Project, Language<string>>,
-  resolver: Resolver,
+  projectToResolver: WeakMap<ts.server.Project, Resolver>,
 ) {
   return (request: CSSModulesKitDocumentLinkRequest): CSSModulesKitDocumentLinkHandlerResponse => {
     const { fileName } = request.arguments;
     const project = getConfiguredProjectForFile(projectService, fileName);
     if (!project) return {};
     const language = projectToLanguage.get(project);
-    if (!language) return {};
+    const resolver = projectToResolver.get(project);
+    if (!language || !resolver) return {};
     const script = language.scripts.get(fileName);
     const links: DocumentLink[] = [];
     if (isCSSModuleScript(script)) {

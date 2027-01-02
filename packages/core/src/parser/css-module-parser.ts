@@ -1,6 +1,4 @@
 import type { AtRule, Declaration, Node, Root, Rule } from 'postcss';
-import { CssSyntaxError, parse } from 'postcss';
-import safeParser from 'postcss-safe-parser';
 import type {
   CSSModule,
   DiagnosticWithDetachedLocation,
@@ -28,6 +26,7 @@ import {
   parseContainerNameProp,
   parseContainerProp,
 } from './container-parser.js';
+import { parseCSS } from './css-parser.js';
 import {
   isDashedIdentAtRuleName,
   isMediaAtRuleName,
@@ -128,7 +127,8 @@ function collectTokens(ast: Root, animation: boolean, dashedIdents: boolean, con
         localTokens.push(...parseContainerProp(node));
       } else if (isComposesProp(node.prop)) {
         tokenReferences.push(...parseComposesProp(node));
-      } else if (dashedIdents) {
+      }
+      if (dashedIdents) {
         const { localTokens: tokens, references } = parseDashedIdentDecl(node);
         localTokens.push(...tokens);
         tokenReferences.push(...references);
@@ -209,19 +209,7 @@ export function parseCSSModule(
   text: string,
   { fileName, animation, dashedIdents, container, namedExports }: ParseCSSModuleOptions,
 ): CSSModule {
-  let ast: Root;
-  try {
-    ast = parse(text, { from: fileName, map: false });
-  } catch (e) {
-    if (!(e instanceof CssSyntaxError)) throw e;
-    // postcss-safe-parser is used only for texts with syntax errors because it also changes the result for valid CSS.
-    // For example, it splits `--a: { b: c }` into two declarations.
-    // This bug (https://github.com/postcss/postcss-safe-parser/issues/51) is fixed upstream, but the fix is not released yet.
-    // After it is released, postcss-safe-parser can be used for all texts.
-    // `as Root` works around the types of postcss-safe-parser, which declare the return type as
-    // `Document | Root` although it always returns `Root`.
-    ast = safeParser(text, { from: fileName, map: false }) as Root;
-  }
+  const ast = parseCSS(text, fileName);
   const diagnosticFile = { fileName, text };
   const allDiagnostics: DiagnosticWithLocation[] = [];
 

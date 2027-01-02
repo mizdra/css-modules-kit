@@ -44,7 +44,6 @@ const ruleFunction: Rule = (_primaryOptions, _secondaryOptions, _context) => {
             node: rule,
             index: localSelector.loc.start.offset - rule.source!.start!.offset,
             endIndex: localSelector.loc.end.offset - rule.source!.start!.offset,
-            word: localSelector.name,
           });
         }
       }

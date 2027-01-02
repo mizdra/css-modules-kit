@@ -1,6 +1,7 @@
 import type { AtRule } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type { DiagnosticWithDetachedLocation, Location } from '../type.js';
+import { parseValue } from './util.js';
 
 interface ValueDeclaration {
   type: 'declaration';
@@ -39,7 +40,7 @@ interface ParseAtValueResult {
  * MEMO: css-modules-kit does not support `@value` with variable module name (e.g., `@value a from moduleName;`) to simplify the implementation.
  */
 export function parseValueAtRule(atValue: AtRule): ParseAtValueResult {
-  const nodes = postcssValueParser(atValue.params).nodes;
+  const nodes = parseValue(atValue);
   if (isValueImporter(nodes)) {
     return parseValueImporter(atValue, nodes);
   }
@@ -106,14 +107,14 @@ function parseValueImporter(atValue: AtRule, nodes: postcssValueParser.Node[]): 
 function parseValueDeclaration(atValue: AtRule, nodes: postcssValueParser.Node[]): ParseAtValueResult {
   const nameNode = nodes.find((node) => node.type !== 'space');
   if (nameNode === undefined || nameNode.type !== 'word') {
+    const start = atValue.source!.start!;
+    // PostCSS does not set `end` when the text ends with `@value`.
+    const end = atValue.source!.end;
     return {
       diagnostics: [
         {
-          start: {
-            line: atValue.source!.start!.line,
-            column: atValue.source!.start!.column,
-          },
-          length: atValue.source!.end!.offset - atValue.source!.start!.offset,
+          start: { line: start.line, column: start.column },
+          length: end ? end.offset - start.offset : atValue.toString().length,
           text: `\`${atValue.toString()}\` is a invalid syntax.`,
           category: 'error',
         },

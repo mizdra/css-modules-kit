@@ -13,37 +13,45 @@ export interface ExportBuilderHost {
 // TODO: Handle same token name from different modules
 export function createExportBuilder(host: ExportBuilderHost): ExportBuilder {
   const cache = new Map<string, ExportRecord>();
+  const importedCSSModulesCache = new Map<string, CSSModule[]>();
+
+  /** Returns the CSS modules that the `@import` rules of the CSS module refer to. */
+  function getImportedCSSModules({ fileName, tokenImporters }: CSSModule): CSSModule[] {
+    const cached = importedCSSModulesCache.get(fileName);
+    if (cached) return cached;
+
+    const result: CSSModule[] = [];
+    for (const { type, from } of tokenImporters) {
+      if (type !== 'all') continue;
+      const resolved = host.resolver(from, { request: fileName });
+      const imported = resolved && host.matchesPattern(resolved) && host.getCSSModule(resolved);
+      if (imported) result.push(imported);
+    }
+    importedCSSModulesCache.set(fileName, result);
+    return result;
+  }
 
   function build(cssModule: CSSModule): ExportRecord {
     const cached = cache.get(cssModule.fileName);
     if (cached) return cached;
 
-    // Set an empty record to prevent infinite loop
-    // when the module graph has circular dependencies.
-    cache.set(cssModule.fileName, { allTokens: [] });
-
-    const result: ExportRecord = { allTokens: cssModule.localTokens.map((t) => t.name) };
-
-    for (const tokenImporter of cssModule.tokenImporters) {
-      const from = host.resolver(tokenImporter.from, { request: cssModule.fileName });
-      if (!from || !host.matchesPattern(from)) continue;
-      const imported = host.getCSSModule(from);
-      if (!imported) continue;
-
-      const importedResult = build(imported);
-      if (tokenImporter.type === 'all') {
-        result.allTokens.push(...importedResult.allTokens);
-      } else {
-        for (const entry of tokenImporter.entries) {
-          result.allTokens.push(entry.localName ?? entry.name);
-        }
+    const result: ExportRecord = { allTokens: [] };
+    // The loop also visits the modules added by its body. It visits each module once even if modules import each other.
+    const cssModules = new Map([[cssModule.fileName, cssModule]]);
+    for (const visited of cssModules.values()) {
+      result.allTokens.push(...visited.localTokens.map((t) => t.name));
+      for (const tokenImporter of visited.tokenImporters) {
+        if (tokenImporter.type !== 'named') continue;
+        result.allTokens.push(...tokenImporter.entries.map(({ name, localName }) => localName ?? name));
       }
+      for (const imported of getImportedCSSModules(visited)) cssModules.set(imported.fileName, imported);
     }
     cache.set(cssModule.fileName, result);
     return result;
   }
   function clearCache() {
     cache.clear();
+    importedCSSModulesCache.clear();
   }
   return { build, clearCache };
 }

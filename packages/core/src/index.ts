@@ -1,4 +1,5 @@
 export { parseCSSModule, type ParseCSSModuleOptions } from './parser/css-module-parser.js';
+export { parseCSS } from './parser/css-parser.js';
 export { parseRule } from './parser/rule-parser.js';
 export {
   type Location,

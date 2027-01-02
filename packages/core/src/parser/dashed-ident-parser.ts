@@ -1,5 +1,5 @@
 import type { AtRule, Declaration } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type {
   DiagnosticWithDetachedLocation,
   ExternalTokenReference,
@@ -8,6 +8,7 @@ import type {
   Token,
   TokenReference,
 } from '../type.js';
+import { parseValue } from './util.js';
 
 /** Properties that declare a `<dashed-ident>` in their value. */
 const DECLARING_PROP_RE = /^(?:anchor-name|view-timeline-name|scroll-timeline-name|view-timeline|scroll-timeline)$/iu;
@@ -68,7 +69,7 @@ interface ParseAtRuleResult {
  * `--foo` in `@property --foo {...}` or `@custom-media --foo (...)`.
  */
 export function parseDashedIdentAtRule(atRule: AtRule): ParseAtRuleResult {
-  const nameNode = postcssValueParser(atRule.params).nodes.find((n) => n.type === 'word');
+  const nameNode = parseValue(atRule).find((n) => n.type === 'word');
   if (!nameNode || !nameNode.value.startsWith('--')) return { diagnostics: [] };
 
   const name = nameNode.value;
@@ -102,7 +103,7 @@ export function parseDashedIdentMediaQuery(atRule: AtRule): TokenReference[] {
   const references: TokenReference[] = [];
   // A custom media reference is always parenthesized (it sits where a media feature does),
   // which postcss-value-parser represents as a function node with an empty name.
-  for (const node of postcssValueParser(atRule.params).nodes) {
+  for (const node of parseValue(atRule)) {
     if (node.type === 'function' && node.value === '') {
       references.push(...collectFromConditionOrQuery(atRule, node.nodes));
     }
@@ -128,7 +129,7 @@ export function parseDashedIdentContainerQuery(atRule: AtRule): TokenReference[]
       }
     }
   };
-  walk(postcssValueParser(atRule.params).nodes);
+  walk(parseValue(atRule));
   return references;
 }
 
@@ -181,7 +182,7 @@ function calcValueLoc(parent: Declaration | AtRule, sourceIndex: number, length:
 }
 
 function collectFromDeclValue(decl: Declaration): ParseDeclResult {
-  return collectFromValueNodes(decl, postcssValueParser(decl.value).nodes, getBareDashedIdentRole(decl.prop));
+  return collectFromValueNodes(decl, parseValue(decl), getBareDashedIdentRole(decl.prop));
 }
 
 function collectFromValueNodes(

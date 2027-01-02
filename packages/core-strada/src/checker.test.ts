@@ -177,6 +177,14 @@ describe('checkCSSModule', () => {
       ]
     `);
   });
+  test('reports an external token reference whose specifier is a URL', async () => {
+    const iff = await createIFF({
+      'a.module.css': `.a_1 { composes: a_2 from 'https://example.com/a.module.css'; }`,
+    });
+    const check = prepareChecker();
+    const diagnostics = check(readAndParseCSSModule(iff.paths['a.module.css'])!);
+    expect(diagnostics).toMatchObject([{ text: `Cannot import module 'https://example.com/a.module.css'` }]);
+  });
   test('reports an external token reference entry that the referenced module does not export', async () => {
     const iff = await createIFF({
       'a.module.css': `.a_1 { composes: b_1 b_2 from './b.module.css'; }`,

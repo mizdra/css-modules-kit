@@ -6,8 +6,7 @@ import { convertDefaultImportsToNamespaceImports, createPreferencesForCompletion
 import { getPropertyAccessExpressionAtPosition } from '../ast.js';
 
 // ref: https://github.com/microsoft/TypeScript/blob/220706eb0320ff46fad8bf80a5e99db624ee7dfb/src/compiler/diagnosticMessages.json
-export const CANNOT_FIND_NAME_ERROR_CODE = 2304;
-export const PROPERTY_DOES_NOT_EXIST_ERROR_CODES: [number, number] = [2339, 2551];
+const PROPERTY_DOES_NOT_EXIST_ERROR_CODES: [number, number] = [2339, 2551];
 
 export function getCodeFixesAtPosition(
   language: Language<string>,

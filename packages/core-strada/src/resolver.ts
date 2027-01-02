@@ -3,6 +3,11 @@ import type { CompilerOptions } from 'typescript';
 import ts from 'typescript';
 import type { Resolver, ResolverOptions } from './type.js';
 
+/** `.d.css.ts` and `.css.d.ts` are the type definitions of a CSS file. */
+function convertTypeDefinitionToCSSFile(fileName: string): string {
+  return fileName.replace(/\.(?:d\.css|css\.d)\.ts$/u, '.css');
+}
+
 export function createResolver(
   compilerOptions: CompilerOptions,
   moduleResolutionCache: ts.ModuleResolutionCache | undefined,
@@ -11,12 +16,9 @@ export function createResolver(
     if (isURLSpecifier(specifier)) return undefined;
     const host: ts.ModuleResolutionHost = {
       ...ts.sys,
-      fileExists: (fileName) => {
-        if (fileName.endsWith('.d.css.ts')) {
-          return ts.sys.fileExists(fileName.replace(/\.d\.css\.ts$/u, '.css'));
-        }
-        return ts.sys.fileExists(fileName);
-      },
+      // Look for the CSS file instead of its type definition.
+      // The type definition may not be generated yet, or may remain after the CSS file is removed.
+      fileExists: (fileName) => ts.sys.fileExists(convertTypeDefinitionToCSSFile(fileName)),
     };
     const { resolvedModule } = ts.resolveModuleName(
       specifier,
@@ -25,9 +27,6 @@ export function createResolver(
       host,
       moduleResolutionCache,
     );
-    if (resolvedModule) {
-      return resolvedModule.resolvedFileName.replace(/\.d\.css\.ts$/u, '.css');
-    }
-    return undefined;
+    return resolvedModule && convertTypeDefinitionToCSSFile(resolvedModule.resolvedFileName);
   };
 }

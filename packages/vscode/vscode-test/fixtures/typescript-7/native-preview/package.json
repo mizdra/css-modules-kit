@@ -1,0 +1,6 @@
+{
+  "name": "native-preview",
+  "publisher": "TypeScriptTeam",
+  "version": "0.0.0",
+  "engines": { "vscode": "*" }
+}

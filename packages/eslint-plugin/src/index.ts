@@ -16,6 +16,14 @@ const plugin = {
     recommended: {
       languageOptions: {
         customSyntax: {
+          types: {
+            // Example:
+            // - `animation-name: local(a), global(b);`
+            // - `@keyframes :global(a) {...}`
+            //
+            // ref: https://github.com/css-modules/postcss-modules-local-by-default/blob/38119276608ef14821797cfc0242b3c7dead69af/src/index.js
+            'keyframes-name': '| local(<custom-ident>) | global(<custom-ident>) | : global(<custom-ident>)',
+          },
           atrules: {
             value: {
               // Example:
@@ -32,7 +40,7 @@ const plugin = {
               //
               // ref: https://github.com/css-modules/postcss-icss-values/blob/acdf34a62cc2537a9507b1e9fd34db486e5cb0f8/test/test.js
               prelude:
-                '<custom-ident> :? <declaration-value>? | [ [ <custom-ident> [ as <custom-ident> ]? ]# from <string> ]',
+                '[ <custom-ident> | <dimension-token> ] :? <declaration-value>? | [ [ <custom-ident> [ as <custom-ident> ]? ]# from <string> ]',
             },
           },
           properties: {
@@ -41,10 +49,12 @@ const plugin = {
             // - `composes: a from './test.module.css';`
             // - `composes: a, b from './test.module.css';`
             // - `composes: a b from './test.module.css';`
+            // - `composes: a from './test1.module.css', b from './test2.module.css';`
+            // - `composes: a from global;`
             // - `composes: global(a) from './test.module.css';`
             //
             // ref: https://github.com/css-modules/postcss-modules-extract-imports/blob/16f9c570e517cf3558b88cf96dcadf794230965a/src/index.js
-            composes: '[ [ <custom-ident> | global(<custom-ident>) ] ]# [ from <string> ]?',
+            composes: '[ [ <custom-ident> | global(<custom-ident>) ]+ [ from [ <string> | global ] ]? ]#',
           },
         },
       },

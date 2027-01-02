@@ -222,7 +222,7 @@
       "name": "vscode-test",
       "type": "extensionHost",
       "request": "launch",
-      "testConfiguration": "${workspaceFolder}/.vscode-test.cjs",
+      "testConfiguration": "${workspaceFolder}/.vscode-test.js",
       "args": ["--profile-temp"],
       "outFiles": ["${workspaceFolder}/packages/vscode/dist/**/*"],
       "presentation": {

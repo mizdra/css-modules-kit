@@ -11,6 +11,7 @@ export const LANGUAGE_ID = 'css';
 export const CMK_DATA_KEY = Symbol('css-modules-kit-data');
 
 interface CSSModuleVirtualCode extends VirtualCode {
+  languageId: 'typescript';
   [CMK_DATA_KEY]: CSSModule;
 }
 
@@ -45,13 +46,7 @@ export function createCSSLanguagePlugin(
 
       const length = snapshot.getLength();
       const cssModuleCode = snapshot.getText(0, length);
-      const cssModule = parseCSSModule(cssModuleCode, {
-        fileName: scriptId,
-        animation: config.animation,
-        dashedIdents: config.dashedIdents,
-        container: config.container,
-        namedExports: config.namedExports,
-      });
+      const cssModule = parseCSSModule(cssModuleCode, { ...config, fileName: scriptId });
       // oxlint-disable-next-line prefer-const
       let { text, mapping, linkedCodeMapping } = generateDts(cssModule, {
         ...config,
@@ -72,7 +67,7 @@ export function createCSSLanguagePlugin(
         // `linkedCodeMappings` are required to support navigation features for the imported tokens.
         linkedCodeMappings: [{ ...linkedCodeMapping, data: undefined }],
         [CMK_DATA_KEY]: cssModule,
-      };
+      } satisfies CSSModuleVirtualCode;
     },
     typescript: {
       extraFileExtensions: [

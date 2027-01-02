@@ -86,7 +86,8 @@ export async function runCMKInWatchMode(args: RunnerArgs, logger: Logger): Promi
         .watch(wildcardDirectory.fileName, {
           ignored: (fileName: string, stats?: Stats) => {
             if (ignoredDirname.includes(basename(fileName))) return true;
-            if (fileName === project.config.dtsOutDir) return true;
+            // If `dtsOutDir` is the watched directory, it also contains the CSS modules.
+            if (fileName === project.config.dtsOutDir && fileName !== wildcardDirectory.fileName) return true;
 
             // The ignored function is called twice for the same path. The first time with stats undefined,
             // and the second time with stats provided.

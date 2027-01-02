@@ -1,4 +1,4 @@
-import type { CMKConfig } from '@css-modules-kit/core-strada';
+import type { CMKConfig, Resolver } from '@css-modules-kit/core-strada';
 import {
   createMatchesPattern,
   createResolver,
@@ -17,6 +17,7 @@ import { createRenameInfoHandler } from './protocol-handler/renameInfo.js';
 import { CustomSourceMap } from './source-map.js';
 
 const projectToLanguage = new WeakMap<ts.server.Project, Language<string>>();
+const projectToResolver = new WeakMap<ts.server.Project, Resolver>();
 
 const plugin = createLanguageServicePlugin((ts, info) => {
   if (info.project.projectKind !== ts.server.ProjectKind.Configured) {
@@ -39,7 +40,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
       let msg = `[@css-modules-kit/ts-plugin] error: Fail to read config file`;
       if (error instanceof Error) {
         msg += `\n: ${error.message}`;
-        msg += `\n${error.stack}`;
+        msg += `\n${error.stack ?? ''}`;
       }
       info.project.projectService.logger.info(msg);
       return { languagePlugins: [] };
@@ -52,22 +53,24 @@ const plugin = createLanguageServicePlugin((ts, info) => {
 
   // tsserver should report a "Cannot find module" error for import statements in CSS Modules that
   // do not exist. However, if `dtsOutDir` is included in `rootDirs` and old .d.ts files remain
-  // in `dtsOutDir`, the error will not be reported. Therefore, remove `dtsOutDir` from `rootDirs`.
+  // in `dtsOutDir`, the error will not be reported. Therefore, remove `dtsOutDir` from `rootDirs`
+  // unless `dtsOutDir` is the project directory, which also contains the source files.
   const getCompilationSettings = info.languageServiceHost.getCompilationSettings.bind(info.languageServiceHost);
   info.languageServiceHost.getCompilationSettings = () => {
     const settings = getCompilationSettings();
     return new Proxy(settings, {
       get(target, prop, receiver) {
         if (prop === 'rootDirs' && target.rootDirs) {
-          return target.rootDirs.filter((dir) => dir !== config.dtsOutDir);
+          return target.rootDirs.filter((dir) => dir !== config.dtsOutDir || dir === config.basePath);
         }
-        return Reflect.get(target, prop, receiver);
+        return Reflect.get(target, prop, receiver) as unknown;
       },
     });
   };
 
-  const moduleResolutionCache = info.languageServiceHost.getModuleResolutionCache?.();
-  const resolver = createResolver(config.compilerOptions, moduleResolutionCache);
+  // Do not use the module resolution cache of tsserver. It contains the results of TypeScript,
+  // such as the old .d.ts file of a removed CSS module.
+  const resolver = createResolver(config.compilerOptions, undefined);
   const matchesPattern = createMatchesPattern(config);
 
   return {
@@ -75,6 +78,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
     setup: (language) => {
       language.mapperFactory = (mappings) => new CustomSourceMap(mappings);
       projectToLanguage.set(info.project, language);
+      projectToResolver.set(info.project, resolver);
       info.languageService = proxyLanguageService(
         language,
         info.languageService,
@@ -109,7 +113,7 @@ const plugin = createLanguageServicePlugin((ts, info) => {
           );
           info.session.addProtocolHandler(
             '_css-modules-kit:documentLink',
-            createDocumentLinkHandler(info.project.projectService, projectToLanguage, resolver),
+            createDocumentLinkHandler(info.project.projectService, projectToLanguage, projectToResolver),
           );
         } catch {
           info.project.projectService.logger.info(

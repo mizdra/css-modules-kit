@@ -283,3 +283,21 @@ describe.each([{ namedExports: false }, { namedExports: true }])('namedExports: 
     }
   });
 });
+
+// TODO: Find the local token reference. If `namedExports` is `false`, it is found.
+test.fails('finds a local token reference that reaches the token definition through an all token importer if `namedExports` is `true`', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON({ cmkOptions: { namedExports: true } }),
+    'a.module.css': dedent`
+      @import './b.module.css';
+      .a_1 { composes: b_1; }
+    `,
+    'b.module.css': `.b_1 { color: red; }`,
+  });
+  await tsserver.sendUpdateOpen({ openFiles: [{ file: iff.paths['b.module.css'] }] });
+
+  expect(await tsserver.sendReferences(getFileLocation('b.module.css', 'b_1'))).toStrictEqual([
+    getFileSpan('a.module.css', 'b_1'),
+    getFileSpan('b.module.css', 'b_1'),
+  ]);
+});

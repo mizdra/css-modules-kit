@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 // oxlint-disable-next-line no-restricted-imports
 import { join } from 'node:path';
+// oxlint-disable-next-line no-restricted-imports
 import { setTimeout } from 'node:timers/promises';
 import { defineIFFCreator } from '@mizdra/inline-fixture-files';
 

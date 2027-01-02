@@ -67,7 +67,6 @@ jobs:
             node_modules/.vite/vitest
             packages/*/dist
             packages/*/tsconfig.build.tsbuildinfo
-            tsconfig.tsbuildinfo
           key: test-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-stylelint-${{ matrix.stylelint-version }}-${{ github.sha }}
           restore-keys: test-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-stylelint-${{ matrix.stylelint-version }}
       - run: vp test
@@ -91,7 +90,6 @@ jobs:
           path: |
             packages/*/dist
             packages/*/tsconfig.build.tsbuildinfo
-            tsconfig.tsbuildinfo
           key: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}-${{ github.sha }}
           restore-keys: test-vscode-tools-${{ runner.arch }}-${{ runner.os }}-node-${{ matrix.node }}
       - uses: actions/cache@v6.1.0
@@ -99,6 +97,15 @@ jobs:
           path: .vscode-test
           key: vscode-test-${{ runner.arch }}-${{ runner.os }}-vscode-${{ env.VSCODE_VERSION }}
 
+      # On Linux, test the packaged extension. It has fewer files than `packages/vscode`, and ts-plugin is bundled.
+      - run: vp run build
+        if: runner.os == 'Linux'
+      - run: |
+          vp exec vsce package --out "$RUNNER_TEMP/extension.vsix"
+          unzip -q "$RUNNER_TEMP/extension.vsix" -d "$RUNNER_TEMP/vsix"
+          echo "EXTENSION_PATH=$RUNNER_TEMP/vsix/extension" >> "$GITHUB_ENV"
+        if: runner.os == 'Linux'
+        working-directory: packages/vscode
       - run: xvfb-run -a vp run vscode-test
         if: runner.os == 'Linux'
       - run: vp run vscode-test

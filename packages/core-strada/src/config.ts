@@ -1,7 +1,7 @@
 import type { Diagnostic, DiagnosticWithLocation } from '@css-modules-kit/core';
 import ts from 'typescript';
 import { TsConfigFileNotFoundError } from './error.js';
-import { basename, dirname, join, relative, resolve } from './path.js';
+import { basename, dirname, relative, resolve } from './path.js';
 
 // https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3006
 const DEFAULT_INCLUDE_SPEC = '**/*';
@@ -93,9 +93,11 @@ interface ParsedRawData {
 }
 
 function findTsConfigFile(project: string): string | undefined {
-  const configFile = ts.sys.directoryExists(project)
-    ? ts.findConfigFile(project, ts.sys.fileExists.bind(ts.sys), 'tsconfig.json')
-    : ts.findConfigFile(dirname(project), ts.sys.fileExists.bind(ts.sys), basename(project));
+  const [directory, fileName] = ts.sys.directoryExists(project)
+    ? [project, 'tsconfig.json']
+    : [dirname(project), basename(project)];
+  // oxlint-disable-next-line no-restricted-properties -- `cmk` without `--project` searches the parent directories, as `tsc` does.
+  const configFile = ts.findConfigFile(directory, ts.sys.fileExists.bind(ts.sys), fileName);
   if (!configFile) return undefined;
   return resolve(configFile);
 }
@@ -171,7 +173,7 @@ function parseRawData(raw: unknown, tsConfigSourceFile: ts.TsConfigSourceFile, b
       if (typeof raw.cmkOptions.dtsOutDir === 'string') {
         result.config.dtsOutDir = startsWithConfigDirTemplate(raw.cmkOptions.dtsOutDir)
           ? raw.cmkOptions.dtsOutDir
-          : relative(basePath, join(dirname(tsConfigSourceFile.fileName), raw.cmkOptions.dtsOutDir));
+          : relative(basePath, resolve(dirname(tsConfigSourceFile.fileName), raw.cmkOptions.dtsOutDir));
       } else {
         result.diagnostics.push(createOptionTypeDiagnostic(tsConfigSourceFile, 'dtsOutDir', 'string'));
       }
@@ -297,7 +299,10 @@ function parseTsConfigFileWithExtends(
     .map((extendedFileName) => parseTsConfigFileWithExtends(extendedFileName, basePath, nextResolutionStack));
   return {
     ...parsedTsConfig,
-    config: Object.assign({}, ...bases.map((base) => base.config), parsedTsConfig.config),
+    config: [...bases, parsedTsConfig].reduce<UnnormalizedRawConfig>(
+      (merged, { config }) => ({ ...merged, ...config }),
+      {},
+    ),
     diagnostics: [...bases.flatMap((base) => base.diagnostics), ...parsedTsConfig.diagnostics],
   };
 }
@@ -320,7 +325,7 @@ function startsWithConfigDirTemplate(path: string) {
 
 // https://github.com/microsoft/TypeScript/blob/55423abe4d029017f19b6e4c32097591994836b4/src/compiler/commandLineParser.ts#L3299-L3328
 function getSubstitutedPath(path: string, basePath: string) {
-  return join(basePath, path.replace(configDirTemplate, './'));
+  return resolve(basePath, path.replace(configDirTemplate, './'));
 }
 
 /**
@@ -348,7 +353,10 @@ export function readConfigFile(project: string): CMKConfig {
     // If `include` is not specified, fallback to the default include spec。
     // ref: https://github.com/microsoft/TypeScript/blob/caf1aee269d1660b4d2a8b555c2d602c97cb28d7/src/compiler/commandLineParser.ts#L3102
     includes: (config.includes ?? [DEFAULT_INCLUDE_SPEC]).map((path) => getSubstitutedPath(path, basePath)),
-    excludes: (config.excludes ?? []).map((path) => getSubstitutedPath(path, basePath)),
+    // If `exclude` is not specified, TypeScript excludes its output directories.
+    excludes: (
+      config.excludes ?? [compilerOptions.outDir, compilerOptions.declarationDir].filter((path) => path !== undefined)
+    ).map((path) => getSubstitutedPath(path, basePath)),
     dtsOutDir: getSubstitutedPath(config.dtsOutDir ?? 'generated', basePath),
     arbitraryExtensions: config.arbitraryExtensions ?? false,
     namedExports: config.namedExports ?? false,

@@ -26,7 +26,7 @@ export function formatLintResults(results: ESLint.LintResult[], rootDir: string)
   return results.map((result) => formatLintResult(result, rootDir));
 }
 
-export function createESLint(rootDir: string, config: Linter.Config) {
+export function createESLint(rootDir: string, ...configs: Linter.Config[]) {
   return new ESLint({
     cwd: rootDir,
     overrideConfigFile: true,
@@ -42,7 +42,7 @@ export function createESLint(rootDir: string, config: Linter.Config) {
           'css-modules-kit': plugin,
         },
       },
-      config,
+      ...configs,
     ],
   });
 }

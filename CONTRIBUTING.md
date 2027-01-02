@@ -34,7 +34,7 @@ You can run code in debug mode from the "Run and Debug" panel in VS Code. To sta
 
 - `codegen (...)`: Debug for `codegen` package
 - `eslint-plugin (...)`: Debug for `eslint-plugin` package
-- `stylelint (...)`: Debug for `stylelint` package
+- `stylelint-plugin (...)`: Debug for `stylelint-plugin` package
 - `vscode (...)`: Debug for `vscode` and `ts-plugin` package
 - `content-mapper: ...`: Run the `content-mapper` package on `examples/7-content-mapper`
 - `vscode-test`: Debug for `vp run vscode-test`

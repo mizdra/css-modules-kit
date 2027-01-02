@@ -169,7 +169,7 @@ export function formatPath(path: string) {
   return path.replaceAll('\\', '/');
 }
 
-function compareFileSpans(a: FileSpan, b: FileSpan): number {
+export function compareFileSpans(a: FileSpan, b: FileSpan): number {
   return a.file.localeCompare(b.file) || a.start.line - b.start.line || a.start.offset - b.start.offset;
 }
 

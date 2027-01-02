@@ -1,5 +1,7 @@
 import { access, rm, writeFile } from 'node:fs/promises';
 import { platform } from 'node:process';
+import { join, relative } from '@css-modules-kit/core-strada';
+import chokidar from 'chokidar';
 import dedent from 'dedent';
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 import { CMKDisabledError } from './error.js';
@@ -10,9 +12,11 @@ import { fakeParsedArgs } from './test/faker.js';
 import { createIFF } from './test/fixture.js';
 import { createLoggerSpy } from './test/logger.js';
 
-async function sleep(ms: number): Promise<void> {
-  // oxlint-disable-next-line no-promise-executor-return
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/** Workaround for https://github.com/nodejs/node/issues/52601 and https://github.com/nodejs/node/issues/54450 */
+async function waitForFileSystemOnDarwin(): Promise<void> {
+  if (platform !== 'darwin') return;
+  // oxlint-disable-next-line no-promise-executor-return, no-restricted-globals
+  await new Promise((resolve) => setTimeout(resolve, 100));
 }
 
 describe('runCMK', () => {
@@ -198,13 +202,11 @@ describe('runCMKInWatchMode', () => {
       'src/a.module.css': '.a_1 { color: red; }',
     });
 
-    // Workaround for https://github.com/nodejs/node/issues/54450
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
 
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
 
     // Error when adding a file
     vi.spyOn(watcher.project, 'addFile').mockImplementationOnce(() => {
@@ -241,8 +243,7 @@ describe('runCMKInWatchMode', () => {
     });
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
     loggerSpy.logDiagnostics.mockClear();
 
     // Add a file
@@ -276,8 +277,7 @@ describe('runCMKInWatchMode', () => {
     });
     const loggerSpy = createLoggerSpy();
     watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), loggerSpy);
-    // Workaround for https://github.com/nodejs/node/issues/52601
-    if (platform === 'darwin') await sleep(100);
+    await waitForFileSystemOnDarwin();
     loggerSpy.logDiagnostics.mockClear();
 
     // Make rapid changes
@@ -293,6 +293,28 @@ describe('runCMKInWatchMode', () => {
       expect(formatDiagnostics(loggerSpy.logDiagnostics.mock.calls[0]![0], iff.rootDir)).length(3);
     });
   });
+  test.each(['generated', '.'])(
+    'watches only the directories that can contain CSS modules of the project if `dtsOutDir` is `%s`',
+    async (dtsOutDir) => {
+      const watchedDirectories = ['src', 'src/generated', 'generated_2', 'node_modules_2', 'excluded_2'];
+      const ignoredDirectories = [dtsOutDir, 'node_modules/package', 'src/node_modules/package', '.git'];
+      const iff = await createIFF({
+        'tsconfig.json': JSON.stringify({ exclude: ['excluded'], cmkOptions: { enabled: true, dtsOutDir } }),
+        ...Object.fromEntries(
+          [...watchedDirectories, ...ignoredDirectories].map((path) => [`${path}/a.module.css`, '']),
+        ),
+      });
+      const watch = vi.spyOn(chokidar, 'watch');
+      watcher = await runCMKInWatchMode(fakeParsedArgs({ project: iff.rootDir }), createLoggerSpy());
+      const [fsWatcher] = watch.mock.results.map(({ value }) => value as ReturnType<typeof chokidar.watch>);
+      // The keys of `getWatched` are not used, because they contain ignored directories on macOS.
+      const paths = Object.entries(fsWatcher!.getWatched()).flatMap(([directory, names]) =>
+        names.map((name) => relative(iff.rootDir, join(directory, name))),
+      );
+      const directories = paths.filter((path) => !path.endsWith('.module.css'));
+      expect(directories.toSorted()).toStrictEqual(['', ...watchedDirectories].toSorted());
+    },
+  );
   test('does not clear screen when preserveWatchOutput is true', async () => {
     const iff = await createIFF({
       'tsconfig.json': '{ "cmkOptions": { "enabled": true } }',

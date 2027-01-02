@@ -409,6 +409,14 @@ describe('parseRule', () => {
     `);
   });
 
+  // Stylelint 16 may use such a version of PostCSS.
+  test('calculates the offsets of selectors if `positionBy` of PostCSS does not return `offset`', () => {
+    const [, rule] = fakeRules(fakeRoot('.a_1 {} .a_2 {}'));
+    const positionBy = rule!.positionBy.bind(rule);
+    rule!.positionBy = (options) => ({ ...positionBy(options), offset: undefined! });
+    expect(parseRule(rule!).localSelectors).toMatchObject([{ loc: { start: { offset: 9 }, end: { offset: 12 } } }]);
+  });
+
   describe('`:local(...)` and `:global(...)`', () => {
     test('collects class selectors and ID selectors wrapped by `:local(...)`', () => {
       expect(parseRuleSimply(':local(.local1 :is(#local2)) {}')).toStrictEqual(['local1', 'local2']);

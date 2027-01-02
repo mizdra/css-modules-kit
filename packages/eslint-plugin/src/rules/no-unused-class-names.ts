@@ -1,7 +1,6 @@
 import { basename } from 'node:path';
-import { findComponentFileSync, findUsedTokenNames, isCSSModuleFile, parseRule } from '@css-modules-kit/core';
+import { findComponentFileSync, findUsedTokenNames, isCSSModuleFile, parseCSS, parseRule } from '@css-modules-kit/core';
 import type { Rule } from 'eslint';
-import safeParser from 'postcss-safe-parser';
 import { readFile } from '../util.js';
 
 export const noUnusedClassNames: Rule.RuleModule = {
@@ -29,12 +28,7 @@ export const noUnusedClassNames: Rule.RuleModule = {
     // assumed that all class names are used.
     if (componentFile === undefined) return {};
 
-    // The cast works around the types of postcss-safe-parser, which declare the return type as `Document | Root`
-    // although it always returns `Root`. `Root` is taken from `findUsedTokenNames` because postcss is not a
-    // dependency of this package.
-    const root = safeParser(context.sourceCode.text, { from: fileName, map: false }) as Parameters<
-      typeof findUsedTokenNames
-    >[1];
+    const root = parseCSS(context.sourceCode.text, fileName);
     const usedTokenNames = findUsedTokenNames(componentFile.text, root);
 
     root.walkRules((rule) => {

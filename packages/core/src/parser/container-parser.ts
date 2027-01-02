@@ -1,8 +1,7 @@
 import type { AtRule, Declaration } from 'postcss';
-import postcssValueParser from 'postcss-value-parser';
+import type postcssValueParser from 'postcss-value-parser';
 import type { LocalTokenReference, Location, Token } from '../type.js';
-import { calcDeclValueLoc } from './util.js';
-import { VALID_IDENT_RE } from './util.js';
+import { calcDeclValueLoc, parseValue, VALID_IDENT_RE } from './util.js';
 
 export function isContainerNameProp(prop: string): boolean {
   return prop.toLowerCase() === 'container-name';
@@ -35,12 +34,12 @@ const CONTAINER_NAME_RESERVED_KEYWORDS = new Set([
 
 /** Parse a `container-name` declaration and extract a local token for each space-separated `<container-name>`. */
 export function parseContainerNameProp(decl: Declaration): Token[] {
-  return collectContainerNameTokens(decl, postcssValueParser(decl.value).nodes);
+  return collectContainerNameTokens(decl, parseValue(decl));
 }
 
 /** Parse a `container` shorthand declaration and extract local tokens from the `<container-name>` part before the `/`. */
 export function parseContainerProp(decl: Declaration): Token[] {
-  const nodes = postcssValueParser(decl.value).nodes;
+  const nodes = parseValue(decl);
   const slashIndex = nodes.findIndex((node) => node.type === 'div' && node.value === '/');
   const nameNodes = slashIndex === -1 ? nodes : nodes.slice(0, slashIndex);
   return collectContainerNameTokens(decl, nameNodes);
@@ -78,7 +77,7 @@ function calcDeclarationLoc(decl: Declaration): Location {
  * @example `@container foo (width > 400px) {}` references the `foo` container.
  */
 export function parseContainerAtRule(atRule: AtRule): LocalTokenReference | undefined {
-  const nameNode = postcssValueParser(atRule.params).nodes.find((node) => node.type !== 'space');
+  const nameNode = parseValue(atRule).find((node) => node.type !== 'space');
   if (nameNode?.type !== 'word') return undefined;
   if (!isContainerName(nameNode.value)) return undefined;
 

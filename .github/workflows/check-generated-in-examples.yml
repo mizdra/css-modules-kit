@@ -23,7 +23,6 @@ jobs:
           path: |
             packages/*/dist
             packages/*/tsconfig.build.tsbuildinfo
-            tsconfig.tsbuildinfo
           key: check-generated-in-examples-${{ runner.arch }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: check-generated-in-examples-${{ runner.arch }}-${{ runner.os }}
       - run: vp run update-generated-in-examples
