@@ -154,6 +154,72 @@ test('does not generate code for token references with invalid names', () => {
   `);
 });
 
+test('generates code for all token importers', () => {
+  const source = dedent`
+    @import './b.module.css';
+    @import "./c.module.css";
+    @import url(./d.module.css);
+    .a_1 { color: red; }
+  `;
+  expect(run(source)).toMatchInlineSnapshot(`
+    "=== source ===
+    @import './b.module.css';
+                           ¦ #3
+             ¦ #1
+             ^^^^^^^^^^^^^^ #2
+    ¦ #0
+    @import "./c.module.css";
+                           ¦ #6
+             ¦ #4
+             ^^^^^^^^^^^^^^ #5
+    @import url(./d.module.css);
+                              ¦ #9
+                ¦ #7
+                ^^^^^^^^^^^^^^ #8
+    .a_1 { color: red; }
+     ^^^ #10
+     ^^^ #11
+
+    === generated ===
+    type BlockErrorType<T> = [0] extends [1 & T] ? {} : T;
+    type StylesOf<T> = BlockErrorType<T> extends { default: infer S } ? BlockErrorType<S> : {};
+    declare const styles: Styles & StylesOf<typeof __import_0> & StylesOf<typeof __import_1> & StylesOf<typeof __import_2>;
+                  ^^^^^^ #0 Atom(Definition)
+    import * as __import_0 from './b.module.css';
+                                                ¦ #3 Atom()
+                                 ^^^^^^^^^^^^^^ #2 Verbatim(Definition|References|DocumentHighlights|Rename)
+                                ¦ #1 Atom()
+    import * as __import_1 from "./c.module.css";
+                                                ¦ #6 Atom()
+                                 ^^^^^^^^^^^^^^ #5 Verbatim(Definition|References|DocumentHighlights|Rename)
+                                ¦ #4 Atom()
+    import * as __import_2 from './d.module.css';
+                                                ¦ #9 Atom()
+                                 ^^^^^^^^^^^^^^ #8 Verbatim(Definition|References|DocumentHighlights|Rename)
+                                ¦ #7 Atom()
+    interface Styles { readonly 'a_1': string }
+                                ^^^^^ #10 Atom(Definition|References|DocumentHighlights)
+    styles['a_1'];
+            ^^^ #11 Verbatim(Rename)
+    export default styles;
+    "
+  `);
+});
+
+test('does not generate code for all token importers with a URL specifier', () => {
+  expect(run(`@import 'https://example.com/b.module.css';`)).toMatchInlineSnapshot(`
+    "=== source ===
+    @import 'https://example.com/b.module.css';
+    ¦ #0
+
+    === generated ===
+    declare const styles: {};
+                  ^^^^^^ #0 Atom(Definition)
+    export default styles;
+    "
+  `);
+});
+
 test('converts parse diagnostics into mapper diagnostics', () => {
   const source = dedent`
     .a_1 { color: red; }

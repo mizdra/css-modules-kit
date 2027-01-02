@@ -29,7 +29,7 @@ test("renames the token definition, the TS-side styles.<token>, and styles['<tok
     getFileSpan('index.ts', 'a_1', { index: 1 }),
   ];
   for (const [name, origin] of cases) {
-    const locations = await client.sendRename(origin);
+    const { locations } = await client.sendRename(origin);
     expect.soft(locations, name).toStrictEqual(expected);
   }
 });
@@ -59,7 +59,7 @@ test('renames every token definition when the token is defined multiple times', 
     getFileSpan('index.ts', 'a_1'),
   ];
   for (const [name, origin] of cases) {
-    const locations = await client.sendRename(origin);
+    const { locations } = await client.sendRename(origin);
     expect.soft(locations, name).toStrictEqual(expected);
   }
 });
@@ -104,7 +104,39 @@ test('renames a local token reference', async () => {
   ] as const;
   const expected = [getFileSpan('a.module.css', 'a_1', { index: 0 }), getFileSpan('a.module.css', 'a_1', { index: 1 })];
   for (const [name, origin] of cases) {
-    const locations = await client.sendRename(origin);
+    const { locations } = await client.sendRename(origin);
+    expect.soft(locations, name).toStrictEqual(expected);
+  }
+});
+
+test('renames references that reach the token definition through a chain of all token importers', async () => {
+  const { iff, getFileLocation, getFileSpan } = await setupFixture({
+    'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': dedent`
+      import styles from './a.module.css';
+      styles.c_1;
+    `,
+    'a.module.css': dedent`
+      @import './b.module.css';
+      .a_1 { composes: c_1; }
+    `,
+    'b.module.css': `@import './c.module.css';`,
+    'c.module.css': `.c_1 { color: red; }`,
+  });
+  await client.sendDidOpen([iff.paths['index.ts'], iff.paths['a.module.css'], iff.paths['c.module.css']]);
+
+  const cases = [
+    ['from the TS-side styles.<token>', getFileLocation('index.ts', 'c_1')],
+    ['from the local token reference', getFileLocation('a.module.css', 'c_1')],
+    ['from the token definition', getFileLocation('c.module.css', 'c_1')],
+  ] as const;
+  const expected = [
+    getFileSpan('a.module.css', 'c_1'),
+    getFileSpan('c.module.css', 'c_1'),
+    getFileSpan('index.ts', 'c_1'),
+  ];
+  for (const [name, origin] of cases) {
+    const { locations } = await client.sendRename(origin);
     expect.soft(locations, name).toStrictEqual(expected);
   }
 });

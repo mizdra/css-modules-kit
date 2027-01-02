@@ -76,7 +76,7 @@ To use the language features in VS Code, install the [TypeScript 7](https://mark
 | Local tokens: container names, `<dashed-ident>`s                           | Supported | Enabled by the `container` and `dashedIdents` options                                                                     |
 | Local token reference: `animation-name`, `composes`, `@container`, `var()` | Supported |                                                                                                                           |
 | External token reference: `composes: ... from`                             | Planned   | Currently, Go to Definition and Find All References do not work on them, and Rename Symbol does not update them           |
-| All token importer: `@import`                                              | Planned   | Currently, tokens are not imported                                                                                        |
+| All token importer: `@import`                                              | Supported | If `@import`s form a cycle, TypeScript reports an error, and `styles` of the files in the cycle becomes `any`             |
 | Named token importer: `@value ... from`                                    | Undecided | Currently, tokens are not imported. Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
 
 See [Glossary](https://github.com/mizdra/css-modules-kit/blob/main/AGENTS.md#glossary) for the terms.
@@ -85,21 +85,22 @@ See [Glossary](https://github.com/mizdra/css-modules-kit/blob/main/AGENTS.md#glo
 
 The following features target the syntax that is supported in the table above.
 
-| Feature                                                                     | Status    | Notes                                                                                 |
-| --------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| Go to Definition                                                            | Supported |                                                                                       |
-| Find All References                                                         | Supported |                                                                                       |
-| Rename Symbol                                                               | Supported |                                                                                       |
-| Update import statements when moving `*.module.css`                         | Supported |                                                                                       |
-| Diagnostics for invalid token names                                         | Supported |                                                                                       |
-| Diagnostics for unknown tokens on `styles`                                  | Supported |                                                                                       |
-| Diagnostics for unknown local token references                              | Supported |                                                                                       |
-| Diagnostics for unknown external token references and unresolved specifiers | Planned   |                                                                                       |
-| Definition Preview by Hover                                                 | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
-| Create CSS Module file for current file                                     | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
-| Complete `className={...}` instead of `className="..."`                     | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
-| Prioritize the `styles` import for the current component                    | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
-| Add missing CSS rule                                                        | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Feature                                                                           | Status    | Notes                                                                                 |
+| --------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| Go to Definition                                                                  | Supported |                                                                                       |
+| Find All References                                                               | Supported |                                                                                       |
+| Rename Symbol                                                                     | Supported |                                                                                       |
+| Update import statements when moving `*.module.css`                               | Supported |                                                                                       |
+| Diagnostics for invalid token names                                               | Supported |                                                                                       |
+| Diagnostics for unknown tokens on `styles`                                        | Supported |                                                                                       |
+| Diagnostics for unknown local token references                                    | Supported |                                                                                       |
+| Diagnostics for unresolved specifiers of `@import`                                | Supported |                                                                                       |
+| Diagnostics for unknown external token references and their unresolved specifiers | Planned   |                                                                                       |
+| Definition Preview by Hover                                                       | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Create CSS Module file for current file                                           | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Complete `className={...}` instead of `className="..."`                           | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Prioritize the `styles` import for the current component                          | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
+| Add missing CSS rule                                                              | Undecided | Not implemented because it [needs LSP middleware](#features-that-need-lsp-middleware) |
 
 ### Configuration
 

@@ -1,5 +1,5 @@
-import type { DiagnosticWithLocation, LocalTokenReference, Token } from '@css-modules-kit/core';
-import { isCSSModuleFile, parseCSSModule, validateTokenName } from '@css-modules-kit/core';
+import type { AllTokenImporter, DiagnosticWithLocation, LocalTokenReference, Token } from '@css-modules-kit/core';
+import { isCSSModuleFile, isURLSpecifier, parseCSSModule, validateTokenName } from '@css-modules-kit/core';
 import { SpanMapFeature, SpanMapKind } from 'typescript/ast';
 import type { ContentMapperOptions } from './options.js';
 import type { MapperDiagnostic, SpanMapping } from './protocol.js';
@@ -20,8 +20,12 @@ export function transformCSS(fileName: string, content: string, options: Content
   const localTokenReferences = cssModule.tokenReferences.filter(
     (reference): reference is LocalTokenReference => reference.type === 'local' && isValidTokenName(reference.name),
   );
+  // URL specifiers are excluded because they are typically resolved at runtime.
+  const allTokenImporters = cssModule.tokenImporters.filter(
+    (importer): importer is AllTokenImporter => importer.type === 'all' && !isURLSpecifier(importer.from),
+  );
   return {
-    ...generateText(localTokens, localTokenReferences),
+    ...generateText(content, localTokens, localTokenReferences, allTokenImporters),
     diagnostics: convertDiagnostics(cssModule.diagnostics, content),
   };
 }
@@ -30,24 +34,48 @@ function isValidTokenName(name: string): boolean {
   return validateTokenName(name, { namedExports: false }) === undefined;
 }
 
-type Statement = { type: 'token'; token: Token } | { type: 'localTokenReference'; reference: LocalTokenReference };
+type Statement =
+  | { type: 'token'; token: Token }
+  | { type: 'localTokenReference'; reference: LocalTokenReference }
+  | { type: 'allTokenImporter'; importer: AllTokenImporter; bindingName: string };
 
 function getStatementOffset(statement: Statement): number {
-  return statement.type === 'token' ? statement.token.loc.start.offset : statement.reference.loc.start.offset;
+  if (statement.type === 'token') return statement.token.loc.start.offset;
+  if (statement.type === 'localTokenReference') return statement.reference.loc.start.offset;
+  return statement.importer.fromLoc.start.offset;
 }
 
 function generateText(
+  content: string,
   localTokens: Token[],
   localTokenReferences: LocalTokenReference[],
+  allTokenImporters: AllTokenImporter[],
 ): Pick<TransformOutput, 'text' | 'mappings'> {
   let text = '';
   const mappings: SpanMapping[] = [];
+  const importerStatements = allTokenImporters.map((importer, i) => ({
+    type: 'allTokenImporter' as const,
+    importer,
+    bindingName: `__import_${i}`,
+  }));
+
+  if (importerStatements.length > 0) {
+    // The type of an unresolvable import is `any`, which would turn the whole type of `styles` into `any`.
+    // Therefore, `any` is replaced with `{}`.
+    text += 'type BlockErrorType<T> = [0] extends [1 & T] ? {} : T;\n';
+    // A specifier may resolve to a file without a default export, such as a non-module CSS file. It imports no tokens.
+    text += 'type StylesOf<T> = BlockErrorType<T> extends { default: infer S } ? BlockErrorType<S> : {};\n';
+  }
 
   text += 'declare const ';
   // Generates a mapping so that Go to Definition on `styles` in `import styles from '...'`
   // jumps to the start of the CSS file.
   mappings.push([text.length, 'styles'.length, 0, 0, SpanMapKind.Atom, SpanMapFeature.Definition]);
-  text += `styles: ${localTokens.length > 0 ? 'Styles' : '{}'};\n`;
+  const stylesTypes = [
+    ...(localTokens.length > 0 ? ['Styles'] : []),
+    ...importerStatements.map(({ bindingName }) => `StylesOf<typeof ${bindingName}>`),
+  ];
+  text += `styles: ${stylesTypes.length > 0 ? stylesTypes.join(' & ') : '{}'};\n`;
 
   function appendLocalToken({ name, loc }: Token): void {
     text += 'interface Styles { readonly ';
@@ -96,15 +124,40 @@ function generateText(
     text += ';\n';
   }
 
+  function appendAllTokenImporter({ from, fromLoc }: AllTokenImporter, bindingName: string): void {
+    // The quote character of the CSS is reused because the specifier may contain the other one, like `"./it's.module.css"`.
+    // The specifier has no quotes when it is written as `url(./a.module.css)`.
+    const quote = content[fromLoc.start.offset - 1] === '"' ? '"' : "'";
+    text += `import * as ${bindingName} from `;
+    // TypeScript reports an unresolvable specifier on the string literal including the quotes. Therefore, we add
+    // zero-width spans at both ends of the literal to map it to the position of the specifier in the CSS.
+    mappings.push([text.length, 0, fromLoc.start.offset, 0, SpanMapKind.Atom, SpanMapFeature.None]);
+    text += quote;
+    mappings.push([
+      text.length,
+      from.length,
+      fromLoc.start.offset,
+      from.length,
+      SpanMapKind.Verbatim,
+      SpanMapFeature.Definition | SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename,
+    ]);
+    text += `${from}${quote}`;
+    mappings.push([text.length, 0, fromLoc.end.offset, 0, SpanMapKind.Atom, SpanMapFeature.None]);
+    text += ';\n';
+  }
+
   const statements: Statement[] = [
+    ...importerStatements,
     ...localTokens.map((token): Statement => ({ type: 'token', token })),
     ...localTokenReferences.map((reference): Statement => ({ type: 'localTokenReference', reference })),
   ].toSorted((a, b) => getStatementOffset(a) - getStatementOffset(b));
   for (const statement of statements) {
     if (statement.type === 'token') {
       appendLocalToken(statement.token);
-    } else {
+    } else if (statement.type === 'localTokenReference') {
       appendLocalTokenReference(statement.reference);
+    } else {
+      appendAllTokenImporter(statement.importer, statement.bindingName);
     }
   }
   text += 'export default styles;\n';
