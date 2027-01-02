@@ -24,16 +24,17 @@ test('renames the imported file from the specifier of an all token importer', as
   ]);
 });
 
-test('rewrites the specifiers of all token importers when the imported file is moved', async () => {
+test('rewrites the specifiers of a TS-side import statement and all token importers when the CSS module is moved', async () => {
   const { iff, getFileSpan } = await setupFixture({
     'tsconfig.json': buildTSConfigJSON(),
+    'index.ts': `import styles from './b.module.css';`,
     'a.module.css': dedent`
       @import './b.module.css';
       @import url(./b.module.css);
     `,
     'b.module.css': `.b_1 { color: red; }`,
   });
-  await client.sendDidOpen([iff.paths['a.module.css']]);
+  await client.sendDidOpen([iff.paths['index.ts'], iff.paths['a.module.css']]);
 
   const edits = await client.sendWillRenameFiles({
     oldFile: iff.paths['b.module.css'],
@@ -43,5 +44,6 @@ test('rewrites the specifiers of all token importers when the imported file is m
   expect(edits).toStrictEqual([
     { ...getFileSpan('a.module.css', './b.module.css', { index: 0 }), newText: './dir/b.module.css' },
     { ...getFileSpan('a.module.css', './b.module.css', { index: 1 }), newText: './dir/b.module.css' },
+    { ...getFileSpan('index.ts', './b.module.css'), newText: './dir/b.module.css' },
   ]);
 });
