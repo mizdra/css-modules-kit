@@ -1,5 +1,20 @@
 # @css-modules-kit/codegen
 
+## 2.1.0
+
+### Minor Changes
+
+- [#512](https://github.com/mizdra/css-modules-kit/pull/512) [`b744c9b`](https://github.com/mizdra/css-modules-kit/commit/b744c9be8d24b49181cae471b902b5bae05b1eb4) - feat: report the location of invalid `cmkOptions` values in tsconfig.json
+
+### Patch Changes
+
+- [#509](https://github.com/mizdra/css-modules-kit/pull/509) [`7146f10`](https://github.com/mizdra/css-modules-kit/commit/7146f10ad1a540dacd3131654a97f82db136966e) - fix: prioritize a later entry of an `extends` array over an earlier one for `cmkOptions`
+
+- [#510](https://github.com/mizdra/css-modules-kit/pull/510) [`4ac6053`](https://github.com/mizdra/css-modules-kit/commit/4ac60537a4933d46559a614eefc295ec1e90f92a) - fix: fix a crash when `extends` points to a non-existent file and a parent directory has a file with the same name
+- Updated dependencies [[`b744c9b`](https://github.com/mizdra/css-modules-kit/commit/b744c9be8d24b49181cae471b902b5bae05b1eb4), [`7146f10`](https://github.com/mizdra/css-modules-kit/commit/7146f10ad1a540dacd3131654a97f82db136966e), [`4ac6053`](https://github.com/mizdra/css-modules-kit/commit/4ac60537a4933d46559a614eefc295ec1e90f92a)]:
+  - @css-modules-kit/core-strada@2.1.0
+  - @css-modules-kit/core@2.1.0
+
 ## 2.0.1
 
 ### Patch Changes
